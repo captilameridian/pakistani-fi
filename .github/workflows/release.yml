@@ -1,0 +1,30 @@
+name: Release
+on:
+  push:
+  pull_request:
+permissions:
+  contents: write
+concurrency: release-${{ github.ref }}
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the PHP files
+        run: find pakistani-fi pakistani-fi-portal tools -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Build
+        id: build
+        run: |
+          tag=$(php tools/build.php)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Publish if the version is new
+        if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.build.outputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "$TAG is already published."
+          else
+            gh release create "$TAG" dist/* --target "$GITHUB_SHA" --latest --title "$TAG" --notes "See CHANGELOG.md"
+          fi
