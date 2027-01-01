@@ -13,6 +13,21 @@ add_action( 'init', function () {
 		'capabilities'    => array( 'edit_posts' => 'edit_others_posts', 'create_posts' => 'do_not_allow' ),
 		'map_meta_cap'    => true,
 	) );
+	// 1.7.1 brought three more sources. A saved list gets them once, so one that is removed later stays away.
+	if ( (int) get_option( 'pf_news_sources' ) < 2 && update_option( 'pf_news_sources', 2 ) ) {
+		$o = get_option( 'pf_news' );
+		if ( is_array( $o ) && isset( $o['sources'] ) ) {
+			$add = array( 'Finland Today', 'Daily Finland', 'City of Vantaa' );
+			foreach ( pf_news_defaults() as $s ) {
+				if ( in_array( $s['name'], $add, true ) && ! in_array( $s['url'], array_column( $o['sources'], 'url' ), true ) ) {
+					$o['sources'][] = $s;
+				}
+			}
+			update_option( 'pf_news', $o, false );
+		}
+		wp_clear_scheduled_hook( 'pf_news' );
+		wp_schedule_single_event( time(), 'pf_news' );
+	}
 	// Versions before 1.6.2 collected every three hours.
 	$e = wp_get_scheduled_event( 'pf_news' );
 	if ( $e && $e->schedule ) {
@@ -47,6 +62,9 @@ function pf_news_defaults(): array {
 		array( 'on' => 1, 'name' => 'City of Helsinki', 'url' => 'https://www.hel.fi/en/news/rss', 'lang' => 'en', 'summary' => 1, 'translate' => 1, 'terms' => 'CC BY 4.0' ),
 		array( 'on' => 1, 'name' => 'Finnish Immigration Service', 'url' => 'https://migri.fi/en/press-releases/-/asset_publisher/h86npU2Dqv2l/rss', 'lang' => 'en', 'summary' => 0, 'translate' => 0, 'terms' => 'No reuse terms found, so only the headline and link are shown.' ),
 		array( 'on' => 1, 'name' => 'Ministry of Social Affairs and Health', 'url' => 'https://stm.fi/en/frontpage/-/asset_publisher/djBwQGJKJaH3/rss', 'lang' => 'en', 'summary' => 0, 'translate' => 0, 'terms' => 'Government texts may be used with the source named. Commercial use needs permission.' ),
+		array( 'on' => 1, 'name' => 'Finland Today', 'url' => 'https://finlandtoday.fi/feed/', 'lang' => 'en', 'summary' => 0, 'translate' => 0, 'terms' => 'No reuse terms found, so only the headline and link are shown.' ),
+		array( 'on' => 1, 'name' => 'Daily Finland', 'url' => 'https://www.dailyfinland.fi/feed/national-rss.xml', 'lang' => 'en', 'summary' => 0, 'translate' => 0, 'terms' => 'No reuse terms found, so only the headline and link are shown.' ),
+		array( 'on' => 1, 'name' => 'City of Vantaa', 'url' => 'https://www.vantaa.fi/en/rss/topical/all', 'lang' => 'en', 'summary' => 0, 'translate' => 0, 'terms' => 'No reuse terms found, so only the headline and link are shown.' ),
 		array( 'on' => 0, 'name' => 'City of Helsinki, in Finnish', 'url' => 'https://www.hel.fi/fi/uutiset/rss', 'lang' => 'fi', 'summary' => 1, 'translate' => 1, 'terms' => 'CC BY 4.0' ),
 	);
 }
