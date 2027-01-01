@@ -2,6 +2,10 @@
 
 Each release shows the newest section in WordPress, under "View details". Write it for the person who runs the site.
 
+## 2027-01-01, guides without the consent note
+
+- Guides and other articles by the site itself no longer end with the "Submitted by" note about consent. Stories, highlights and other posts that members send in keep it.
+
 ## 2027-01-01, more news
 
 - News now also comes from Finland Today, Daily Finland and the City of Vantaa. They appear within about an hour of updating.
