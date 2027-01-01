@@ -22,6 +22,10 @@ add_filter( 'the_content', function ( string $content ) {
 	if ( ! is_singular( pf_sent_types() ) || ! in_the_loop() || ! is_main_query() ) {
 		return $content;
 	}
+	// Guides and other articles by the site itself were not sent in by anyone, so they carry no note.
+	if ( 'post' === get_post_type() && ! pf_meta( 'declared' ) ) {
+		return $content;
+	}
 	$page = get_page_by_path( 'report' );
 	$link = $page ? sprintf( ' <a rel="nofollow" href="%s">Are you or your child in this post? Ask us to remove it</a>.', esc_url( add_query_arg( array( 'about' => get_the_ID(), 'why' => 'remove' ), get_permalink( $page ) ) ) ) : '';
 	// An event without pictures or videos shows nobody, so the note about consent would only confuse.
@@ -48,7 +52,7 @@ function pf_consent_box( WP_Post $post ): void {
 	wp_nonce_field( 'pf_check', 'pf_check_nonce' );
 	printf( '<p><label for="pf_sender"><strong>Name shown on the post</strong></label><br><input class="regular-text" id="pf_sender" name="pf_sender" value="%s"></p>', esc_attr( pf_sender( $post->ID ) ) );
 	if ( ! pf_meta( 'declared', $post->ID ) ) {
-		echo '<p>This was not sent through a form. The person named here is shown as responsible for consent.</p>';
+		echo '<p>This was not sent through a form. ' . ( 'post' === $post->post_type ? 'The article shows the name next to the date, without a note about consent.' : 'The person named here is shown as responsible for consent.' ) . '</p>';
 		return;
 	}
 	$u = get_userdata( $post->post_author );
