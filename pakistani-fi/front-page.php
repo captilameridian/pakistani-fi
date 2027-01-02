@@ -42,6 +42,26 @@ $list   = static fn( string $type, int $n, array $more = array() ) => new WP_Que
 </section>
 <?php endif; ?>
 
+<?php if ( function_exists( 'pf_current_visits' ) && pf_has_page( 'embassy' ) ) : ?>
+<section class="wrap">
+	<div class="head"><h2>Embassy visits to Finland</h2><a href="<?php echo esc_url( pf_url( 'embassy' ) ); ?>">Embassy contacts</a></div>
+	<?php
+	$visits = array_slice( pf_current_visits(), 0, 3 );
+	if ( $visits ) {
+		echo '<ul class="dates">';
+		foreach ( $visits as $post ) {
+			setup_postdata( $post );
+			pf_card( 'visit' );
+		}
+		echo '</ul>';
+		wp_reset_postdata();
+	} else {
+		echo '<p class="empty">No visits by embassy officials are announced right now.</p>';
+	}
+	?>
+</section>
+<?php endif; ?>
+
 <?php if ( $portal ) : ?>
 <section class="wrap split">
 	<div>
