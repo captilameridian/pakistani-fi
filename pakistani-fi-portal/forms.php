@@ -69,6 +69,10 @@ add_shortcode( 'pf_form', function ( $atts ) {
 		<p><label for="pf_title"><?php echo esc_html( $title ); ?></label><input id="pf_title" name="pf_title" maxlength="150" required></p>
 		<?php
 		foreach ( pf_fields( $post_type ) as $key => $f ) {
+			if ( 'textarea' === $f[1] ) {
+				printf( '<p><label for="pf_%1$s">%2$s <small>optional</small></label><textarea id="pf_%1$s" name="pf_%1$s" rows="4" maxlength="2000"></textarea></p>', esc_attr( $key ), esc_html( $f[0] ) );
+				continue;
+			}
 			printf(
 				'<p><label for="pf_%1$s">%2$s%3$s</label><input id="pf_%1$s" name="pf_%1$s" type="%4$s"%5$s></p>',
 				esc_attr( $key ), esc_html( $f[0] ), $f[2] ? '' : ' <small>optional</small>', esc_attr( $f[1] ), $f[2] ? ' required' : ''
