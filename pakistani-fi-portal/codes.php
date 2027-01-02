@@ -147,7 +147,7 @@ function pf_handle_code(): void {
 	}
 	$_POST = (array) json_decode( (string) base64_decode( $wait['post'] ), true );
 	pf_proven( $wait['email'] );
-	array( 'submit' => 'pf_handle_submit', 'contact' => 'pf_handle_contact', 'report' => 'pf_handle_report' )[ $wait['form'] ]();
+	array( 'submit' => 'pf_handle_submit', 'contact' => 'pf_handle_contact', 'report' => 'pf_handle_report', 'newsletter' => 'pf_handle_newsletter' )[ $wait['form'] ]();
 }
 add_action( 'admin_post_pf_code', 'pf_handle_code' );
 add_action( 'admin_post_nopriv_pf_code', 'pf_handle_code' );

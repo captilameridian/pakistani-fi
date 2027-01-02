@@ -158,7 +158,7 @@ function pf_person_posts( string $email, int $page, int $per = 50 ): array {
 	$user  = get_user_by( 'email', $email );
 	$types = "'pf_event','pf_highlight','pf_funeral','pf_visit','pf_listing','pf_profile','post','topic','reply'";
 	return array_map( 'intval', $wpdb->get_col( $wpdb->prepare(
-		"SELECT ID FROM $wpdb->posts p WHERE ( p.post_author = %d AND p.post_author > 0 AND p.post_type IN ($types) ) OR ( p.post_type IN ('pf_message','pf_report','pf_funeral','pf_visit') AND EXISTS ( SELECT 1 FROM $wpdb->postmeta m WHERE m.post_id = p.ID AND m.meta_key = '_pf_email' AND m.meta_value = %s ) ) ORDER BY ID LIMIT %d OFFSET %d", // phpcs:ignore -- fixed list.
+		"SELECT ID FROM $wpdb->posts p WHERE ( p.post_author = %d AND p.post_author > 0 AND p.post_type IN ($types) ) OR ( p.post_type IN ('pf_message','pf_report','pf_funeral','pf_visit','pf_subscriber') AND EXISTS ( SELECT 1 FROM $wpdb->postmeta m WHERE m.post_id = p.ID AND m.meta_key = '_pf_email' AND m.meta_value = %s ) ) ORDER BY ID LIMIT %d OFFSET %d", // phpcs:ignore -- fixed list.
 		$user ? $user->ID : 0, $email, $per, ( $page - 1 ) * $per
 	) ) );
 }
@@ -171,7 +171,7 @@ add_filter( 'wp_privacy_personal_data_exporters', function ( array $all ) {
 			$p    = get_post( $id );
 			$data = array( array( 'name' => 'Title', 'value' => $p->post_title ), array( 'name' => 'Date', 'value' => $p->post_date ), array( 'name' => 'Status', 'value' => $p->post_status ), array( 'name' => 'Text', 'value' => $p->post_content ) );
 			foreach ( get_post_meta( $id ) as $k => $v ) {
-				if ( ( str_starts_with( $k, '_pf_' ) || '_bbp_author_ip' === $k ) && '' !== $v[0] && '_pf_pictures' !== $k ) {
+				if ( ( str_starts_with( $k, '_pf_' ) || '_bbp_author_ip' === $k ) && '' !== $v[0] && ! in_array( $k, array( '_pf_pictures', '_pf_token' ), true ) ) {
 					$data[] = array( 'name' => ucfirst( str_replace( array( '_pf_', '_bbp_', '_' ), array( '', '', ' ' ), $k ) ), 'value' => $v[0] );
 				}
 			}

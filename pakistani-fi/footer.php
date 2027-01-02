@@ -18,6 +18,7 @@
 			<li><a href="<?php echo esc_url( pf_url( 'share-story' ) ); ?>">Share your story</a></li>
 		</ul>
 		<ul>
+			<?php if ( pf_has_page( 'newsletter' ) ) : ?><li><a href="<?php echo esc_url( pf_url( 'newsletter' ) ); ?>">Weekly newsletter</a></li><?php endif; ?>
 			<li><a href="<?php echo esc_url( pf_url( 'contact' ) ); ?>">Contact us</a></li>
 			<?php if ( pf_has_page( 'embassy' ) ) : ?><li><a href="<?php echo esc_url( pf_url( 'embassy' ) ); ?>">Embassy contacts and visits</a></li><?php endif; ?>
 			<li><a href="<?php echo esc_url( pf_url( 'house-rules' ) ); ?>">House rules</a></li>

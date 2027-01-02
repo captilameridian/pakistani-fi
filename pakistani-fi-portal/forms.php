@@ -57,12 +57,16 @@ function pf_notice(): string {
 		'codeslow' => 'Too many codes have been asked for. Please wait an hour before asking for another.',
 		'nomail'   => 'The code could not be emailed. Please check the address and try again, or write to ' . pf_privacy_options()['email'] . '.',
 		'office'   => 'Visits can only be announced from an official address' . ( pf_official_words() ? ' that ends in ' . pf_official_words() : '' ) . '. Nothing was sent.',
+		'joined'   => 'Thank you. You are subscribed, and a confirmation is on its way to your email.',
+		'topics'   => 'Please tick at least one topic.',
+		'choices'  => 'Your choices are saved.',
+		'left'     => 'You are unsubscribed, and your address is deleted from our list.',
 		'stopped'  => 'Cancelled. Nothing was sent.',
 		'expired' => 'The form had expired. Please try again.',
 	);
 	$key = isset( $_GET['pf'] ) ? sanitize_key( $_GET['pf'] ) : '';
 	return isset( $messages[ $key ] )
-		? sprintf( '<p class="pf-notice%s" role="status">%s</p>', in_array( $key, array( 'sent', 'partial', 'report', 'contact', 'stopped' ), true ) ? '' : ' is-error', esc_html( $messages[ $key ] ) )
+		? sprintf( '<p class="pf-notice%s" role="status">%s</p>', in_array( $key, array( 'sent', 'partial', 'report', 'contact', 'stopped', 'joined', 'choices', 'left' ), true ) ? '' : ' is-error', esc_html( $messages[ $key ] ) )
 		: '';
 }
 
