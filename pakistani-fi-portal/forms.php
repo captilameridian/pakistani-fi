@@ -6,6 +6,7 @@ function pf_form_types(): array {
 	return array(
 		'event'   => array( 'pf_event', 'Event name', 'What will happen, and who is it for?', 'Send event' ),
 		'highlight' => array( 'pf_highlight', 'Name of the event', 'How did it go? Tell the highlights', 'Send highlights' ),
+		'funeral' => array( 'pf_funeral', 'Name of the person who passed away', 'Message from the family', 'Send announcement' ),
 		'listing' => array( 'pf_listing', 'Business name', 'What do you offer?', 'Send listing' ),
 		'profile' => array( 'pf_profile', 'Your name', 'Your story: how you started, what you do, and what helped you in Finland', 'Send profile' ),
 		'story'   => array( 'post', 'Title', 'Your story', 'Send story' ),
@@ -53,7 +54,8 @@ add_shortcode( 'pf_form', function ( $atts ) {
 	if ( ! isset( $types[ $type ] ) ) {
 		return '';
 	}
-	if ( ! is_user_logged_in() ) {
+	$funeral = 'funeral' === $type;
+	if ( ! is_user_logged_in() && ! $funeral ) {
 		return sprintf( '<p class="pf-notice">Members can send this in. <a href="%s">Log in</a>%s.</p>', esc_url( wp_login_url( get_permalink() ) ), get_option( 'users_can_register' ) ? sprintf( ' or <a href="%s">join for free</a>', esc_url( wp_registration_url() ) ) : '' );
 	}
 	list( $post_type, $title, $text, $button ) = $types[ $type ];
@@ -80,10 +82,11 @@ add_shortcode( 'pf_form', function ( $atts ) {
 			echo pf_term_select( 'pf_field', 'pf_field', 'Field of work' ); // phpcs:ignore
 		}
 		?>
-		<p><label for="pf_text"><?php echo esc_html( $text ); ?></label><textarea id="pf_text" name="pf_text" rows="7" maxlength="10000" required></textarea></p>
+		<p><label for="pf_text"><?php echo esc_html( $text ), $funeral ? ' <small>optional</small>' : ''; ?></label><textarea id="pf_text" name="pf_text" rows="7" maxlength="10000"<?php echo $funeral ? '' : ' required'; ?>></textarea></p>
 		<?php
 		$gallery = in_array( $post_type, pf_gallery_types(), true );
 		$max     = $gallery ? pf_picture_limit() : 1;
+		if ( ! $funeral ) :
 		wp_enqueue_script( 'pf-submit', PF_URL . 'submit.js', array(), PF_VERSION, array( 'in_footer' => true ) );
 		?>
 		<div class="pf-pics">
@@ -92,16 +95,20 @@ add_shortcode( 'pf_form', function ( $atts ) {
 			<p id="pf_say" role="status"></p>
 			<ul id="pf_chosen"></ul>
 		</div>
+		<?php endif; ?>
 		<?php if ( $gallery ) : ?>
 			<p><label for="pf_videos">YouTube links <small>optional, one on each line, up to <?php echo (int) PF_VIDEO_LIMIT; ?>. Video files cannot be uploaded.</small></label><textarea id="pf_videos" name="pf_videos" rows="2" maxlength="1000" placeholder="https://youtu.be/…"></textarea></p>
 		<?php endif; ?>
 		<?php if ( 'profile' !== $type ) : ?>
 			<p><label for="pf_sender">Your full name <small>shown on the post</small></label><input id="pf_sender" name="pf_sender" maxlength="100" autocomplete="name" required></p>
 		<?php endif; ?>
+		<?php if ( $funeral && ! is_user_logged_in() ) : ?>
+			<p><label for="pf_email">Your email <small>not shown, so that we can check the announcement with you</small></label><input id="pf_email" name="pf_email" type="email" maxlength="200" autocomplete="email" required></p>
+		<?php endif; ?>
 		<?php if ( 'profile' === $type ) : ?>
 			<p><label class="pf-check"><input type="checkbox" name="pf_consent" value="1" required> This is my own profile, and I agree to it being public. I can ask for it to be changed or removed at any time.</label></p>
 		<?php endif; ?>
-		<p><label class="pf-check"><input type="checkbox" name="pf_declare" value="1" required> <?php echo esc_html( pf_declaration() ); ?></label></p>
+		<p><label class="pf-check"><input type="checkbox" name="pf_declare" value="1" required> <?php echo esc_html( $funeral ? pf_funeral_declaration() : pf_declaration() ); ?></label></p>
 		<p class="pf-hp" aria-hidden="true"><label>Leave empty <input name="pf_more" tabindex="-1" autocomplete="off"></label></p>
 		<p><button><?php echo esc_html( $button ); ?></button></p>
 	</form>
@@ -127,10 +134,14 @@ function pf_too_many( string $what, int $limit ): bool {
 	return false;
 }
 
-add_action( 'admin_post_pf_submit', function () {
+function pf_handle_submit(): void {
 	$type  = isset( $_POST['pf_type'] ) ? sanitize_key( $_POST['pf_type'] ) : '';
 	$types = pf_form_types();
 	if ( ! isset( $types[ $type ] ) || ! wp_verify_nonce( sanitize_key( $_POST['pf_nonce'] ?? '' ), 'pf_submit_' . $type ) ) {
+		pf_back( 'expired' );
+	}
+	$funeral = 'funeral' === $type;
+	if ( ! is_user_logged_in() && ! $funeral ) {
 		pf_back( 'expired' );
 	}
 	if ( ! empty( $_POST['pf_more'] ) ) {
@@ -146,7 +157,11 @@ add_action( 'admin_post_pf_submit', function () {
 			pf_back( 'missing' );
 		}
 	}
-	if ( '' === $title || '' === $text || ( 'profile' === $type && empty( $_POST['pf_consent'] ) ) ) {
+	$email = $funeral && ! is_user_logged_in() ? sanitize_email( wp_unslash( (string) ( $_POST['pf_email'] ?? '' ) ) ) : '';
+	if ( $funeral && ! is_user_logged_in() && ! is_email( $email ) ) {
+		pf_back( 'missing' );
+	}
+	if ( '' === $title || ( '' === $text && ! $funeral ) || ( 'profile' === $type && empty( $_POST['pf_consent'] ) ) ) {
 		pf_back( 'missing' );
 	}
 	if ( 'event' === $type && ( $meta['end'] ?: $meta['start'] ) < current_time( 'Y-m-d H:i' ) ) {
@@ -156,7 +171,7 @@ add_action( 'admin_post_pf_submit', function () {
 		pf_back( 'future' );
 	}
 	$gallery = in_array( $post_type, pf_gallery_types(), true );
-	$files   = pf_sent_files();
+	$files   = $funeral ? array() : pf_sent_files();
 	$sender  = 'profile' === $type ? $title : pf_clean( (string) ( $_POST['pf_sender'] ?? '' ), 'text' );
 	if ( count( $files ) > ( $gallery ? pf_picture_limit() : 1 ) || count( array_filter( $files, 'pf_picture_ok' ) ) !== count( $files ) ) {
 		pf_back( 'images' );
@@ -186,7 +201,10 @@ add_action( 'admin_post_pf_submit', function () {
 	}
 	update_post_meta( $id, '_pf_sender', wp_slash( $sender ) );
 	update_post_meta( $id, '_pf_declared', current_time( 'Y-m-d H:i' ) );
-	update_post_meta( $id, '_pf_declared_text', pf_declaration() );
+	update_post_meta( $id, '_pf_declared_text', $funeral ? pf_funeral_declaration() : pf_declaration() );
+	if ( $email ) {
+		update_post_meta( $id, '_pf_email', wp_slash( $email ) );
+	}
 	if ( 'profile' === $type ) {
 		update_post_meta( $id, '_pf_consent', current_time( 'Y-m-d H:i' ) );
 	}
@@ -208,9 +226,12 @@ add_action( 'admin_post_pf_submit', function () {
 		update_post_meta( $id, '_pf_videos', implode( ',', $videos ) );
 	}
 	$lost = count( $files ) - count( $pics ?? array() );
-	wp_mail( pf_inbox(), 'To check on Pakistani.fi: ' . $title, "$sender sent in: $title\n" . ( $lost ? "$lost of the pictures could not be read and are missing.\n" : '' ) . "\n" . admin_url( "post.php?post=$id&action=edit" ) );
+	wp_mail( pf_inbox(), ( $funeral ? 'Funeral announcement to check soon: ' : 'To check on Pakistani.fi: ' ) . $title, "$sender sent in: $title\n" . ( $lost ? "$lost of the pictures could not be read and are missing.\n" : '' ) . "\n" . admin_url( "post.php?post=$id&action=edit" ) );
 	pf_back( $lost ? 'partial' : 'sent' );
-} );
+}
+add_action( 'admin_post_pf_submit', 'pf_handle_submit' );
+// Only funeral announcements are taken from visitors without an account.
+add_action( 'admin_post_nopriv_pf_submit', 'pf_handle_submit' );
 
 /* When a request is larger than the server accepts, PHP drops all of it, the form's action included. */
 add_action( 'admin_post', function () {

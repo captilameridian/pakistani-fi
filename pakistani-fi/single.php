@@ -9,6 +9,8 @@ while ( have_posts() ) :
 		$facts = array( 'When' => esc_html( pf_event_when() ), 'Where' => esc_html( pf_meta( 'venue' ) ), 'City' => esc_html( pf_term( 'pf_city' ) ), 'Organiser' => esc_html( pf_meta( 'organiser' ) ), 'Price' => esc_html( pf_meta( 'price' ) ?: 'Free' ), 'Details' => $web( 'Open the event page' ) );
 	} elseif ( 'pf_highlight' === $type ) {
 		$facts = array( 'Date' => esc_html( mysql2date( 'l j F Y', pf_meta( 'day' ) ) ), 'Where' => esc_html( pf_meta( 'venue' ) ), 'City' => esc_html( pf_term( 'pf_city' ) ), 'Organiser' => esc_html( pf_meta( 'organiser' ) ), 'Visitors' => esc_html( pf_meta( 'visitors' ) ) );
+	} elseif ( 'pf_funeral' === $type ) {
+		$facts = array( 'Passed away' => pf_meta( 'died' ) ? esc_html( mysql2date( 'l j F Y', pf_meta( 'died' ) ) ) : '', 'Funeral prayer (Janazah)' => esc_html( pf_prayer_when() ?: 'Time not announced yet' ), 'Where' => esc_html( pf_meta( 'venue' ) ), 'City' => esc_html( pf_term( 'pf_city' ) ), 'Burial' => esc_html( pf_meta( 'burial' ) ), 'Condolences' => esc_html( pf_meta( 'condolence' ) ), 'Contact' => esc_html( pf_meta( 'contact' ) ) );
 	} elseif ( 'pf_listing' === $type ) {
 		list( $avg, $n ) = pf_rating();
 		$mail  = pf_meta( 'email' );
@@ -36,6 +38,7 @@ while ( have_posts() ) :
 			?>
 			<?php if ( 'pf_event' === $type && function_exists( 'pf_event_over' ) && pf_event_over() ) : ?><p><strong>This event is over.</strong> <a href="<?php echo esc_url( pf_url( 'events' ) ); ?>">See upcoming events</a></p><?php endif; ?>
 			<?php if ( 'pf_profile' === $type && pf_meta( 'advice' ) ) : ?><blockquote><?php echo esc_html( pf_meta( 'advice' ) ); ?></blockquote><?php endif; ?>
+			<?php 'pf_funeral' === $type && pf_verse(); ?>
 			<?php the_content(); ?>
 			<?php
 			if ( 'pf_listing' === $type ) {
