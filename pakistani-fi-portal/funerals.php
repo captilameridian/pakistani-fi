@@ -176,7 +176,7 @@ add_action( 'pf_tidy', function () {
 
 // WordPress would make the moderator who saves it the author, and then the sender could no longer be told apart.
 add_filter( 'wp_insert_post_data', function ( array $data, array $post ) {
-	$old = 'pf_funeral' === $data['post_type'] && ! empty( $post['ID'] ) ? get_post( $post['ID'] ) : null;
+	$old = in_array( $data['post_type'], array( 'pf_funeral', 'pf_visit' ), true ) && ! empty( $post['ID'] ) ? get_post( $post['ID'] ) : null;
 	if ( $old && ! (int) $old->post_author && pf_meta( 'declared', $old->ID ) ) {
 		$data['post_author'] = 0;
 	}

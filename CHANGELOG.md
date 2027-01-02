@@ -2,6 +2,14 @@
 
 Each release shows the newest section in WordPress, under "View details". Write it for the person who runs the site.
 
+## 2027-01-02, consular visits to Finland
+
+- The embassy page now starts with the upcoming visits of consular staff to Finland: date, time, venue, contact person and what to bring. A visit disappears from the page when it is over.
+- At the bottom of that page is a form where embassy and consulate staff can announce a visit, without an account. It appears only after you approve it under Submissions, and you get an email for each one.
+- You can also add a visit yourself, under Consular visits in WordPress.
+- The privacy notice has a new line about consular visits.
+- Update both the plugin and the theme.
+
 ## 2027-01-02, RSVP and family names on funeral announcements
 
 - The funeral form has new optional fields: an RSVP link, the organiser's name and phone number, the names of the grieving family, and instructions from the organiser. They show on the announcement.
