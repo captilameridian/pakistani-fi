@@ -2,6 +2,14 @@
 
 Each release shows the newest section in WordPress, under "View details". Write it for the person who runs the site.
 
+## 2027-01-02, email codes for events and all other submissions
+
+- The event form now asks for the sender's email address and sends a 6-digit code to it. The event reaches you only after the code is typed. The address is not shown on the site, but you see it when you check the event.
+- The same applies to event highlights, business listings, profiles and stories, and to members who announce a funeral.
+- The privacy notice now says that moderators see this email and when it is deleted.
+- This update includes the earlier updates, if you have not installed them yet.
+- Update both the plugin and the theme.
+
 ## 2027-01-02, embassy visits on the homepage
 
 - The homepage now lists the next three visits of embassy officials to Finland, below the funeral announcements. Each one opens its details on the embassy page. When none are announced, one line says so.

@@ -133,9 +133,8 @@ add_shortcode( 'pf_form', function ( $atts ) {
 		<?php if ( 'profile' !== $type ) : ?>
 			<p><label for="pf_sender">Your full name <small><?php echo 'visit' === $type ? 'seen only by moderators' : 'shown on the post'; ?></small></label><input id="pf_sender" name="pf_sender" maxlength="100" autocomplete="name" required></p>
 		<?php endif; ?>
-		<?php if ( 'visit' === $type || ( $open && ! is_user_logged_in() ) ) : ?>
-			<p><label for="pf_email">Your <?php echo $funeral ? 'email <small>not shown. We send a code to it, to check that it is yours</small>' : 'work email <small>' . esc_html( pf_official_words() ? 'must end in ' . pf_official_words() : 'an official address' ) . '. Not shown on the page</small>'; ?></label><input id="pf_email" name="pf_email" type="email" maxlength="200" autocomplete="email" required<?php echo 'visit' === $type && pf_official_pattern() ? sprintf( ' pattern="%s" title="%s"', esc_attr( pf_official_pattern() ), esc_attr( 'Use an address that ends in ' . pf_official_words() ) ) : ''; ?>></p>
-		<?php endif; ?>
+		<?php // Not pf_email, which is the public address on a business listing. ?>
+		<p><label for="pf_own_email">Your <?php echo 'visit' !== $type ? 'email <small>not shown. We send a 6-digit code to it, to check that it is yours</small>' : 'work email <small>' . esc_html( pf_official_words() ? 'must end in ' . pf_official_words() : 'an official address' ) . '. Not shown on the page</small>'; ?></label><input id="pf_own_email" name="pf_own_email" type="email" maxlength="200" autocomplete="email" required value="<?php echo esc_attr( 'visit' === $type ? '' : wp_get_current_user()->user_email ); ?>"<?php echo 'visit' === $type && pf_official_pattern() ? sprintf( ' pattern="%s" title="%s"', esc_attr( pf_official_pattern() ), esc_attr( 'Use an address that ends in ' . pf_official_words() ) ) : ''; ?>></p>
 		<?php if ( 'profile' === $type ) : ?>
 			<p><label class="pf-check"><input type="checkbox" name="pf_consent" value="1" required> This is my own profile, and I agree to it being public. I can ask for it to be changed or removed at any time.</label></p>
 		<?php endif; ?>
@@ -189,9 +188,8 @@ function pf_handle_submit(): void {
 			pf_back( 'missing' );
 		}
 	}
-	$asked = 'visit' === $type || ( $open && ! is_user_logged_in() );
-	$email = $asked ? sanitize_email( wp_unslash( (string) ( $_POST['pf_email'] ?? '' ) ) ) : '';
-	if ( $asked && ! is_email( $email ) ) {
+	$email = sanitize_email( wp_unslash( (string) ( $_POST['pf_own_email'] ?? '' ) ) );
+	if ( ! is_email( $email ) ) {
 		pf_back( 'missing' );
 	}
 	if ( 'visit' === $type && ! pf_is_official( $email ) ) {
@@ -222,16 +220,16 @@ function pf_handle_submit(): void {
 	if ( ! $videos_ok ) {
 		pf_back( 'video' );
 	}
-	if ( $asked ) {
-		// Always for visits, even from a member's own address.
-		pf_prove_email( $email, 'submit', 'visit' === $type );
+	if ( $open ) {
+		// Always, even from a member's own address. The other kinds can have pictures, so they ask for the code further down.
+		pf_prove_email( $email, 'submit', true );
 	}
 	if ( pf_too_many( 'submit', 5 ) ) {
 		pf_back( 'slow' );
 	}
 	$id = wp_insert_post( wp_slash( array(
 		'post_type'    => $post_type,
-		'post_status'  => 'pending',
+		'post_status'  => $open ? 'pending' : 'draft',
 		'post_title'   => mb_substr( $title, 0, 150 ),
 		'post_content' => mb_substr( $text, 0, 10000 ),
 		'post_author'  => get_current_user_id(),
@@ -245,8 +243,11 @@ function pf_handle_submit(): void {
 	update_post_meta( $id, '_pf_sender', wp_slash( $sender ) );
 	update_post_meta( $id, '_pf_declared', current_time( 'Y-m-d H:i' ) );
 	update_post_meta( $id, '_pf_declared_text', pf_declaration_for( $type ) );
-	if ( $email ) {
-		update_post_meta( $id, '_pf_email', wp_slash( $email ) );
+	// The open kinds keep it where requests for a copy or removal look for people without an account.
+	update_post_meta( $id, $open ? '_pf_email' : '_pf_own_email', wp_slash( $email ) );
+	if ( ! $open ) {
+		update_post_meta( $id, '_pf_unproven', 1 );
+	} else {
 		update_post_meta( $id, '_pf_email_ok', current_time( 'Y-m-d H:i' ) );
 	}
 	if ( 'profile' === $type ) {
@@ -270,8 +271,17 @@ function pf_handle_submit(): void {
 		update_post_meta( $id, '_pf_videos', implode( ',', $videos ) );
 	}
 	$lost = count( $files ) - count( $pics ?? array() );
-	wp_mail( pf_inbox(), ( $funeral ? 'Funeral announcement to check soon: ' : 'To check on Pakistani.fi: ' ) . $title, "$sender sent in: $title\n" . ( $lost ? "$lost of the pictures could not be read and are missing.\n" : '' ) . "\n" . admin_url( "post.php?post=$id&action=edit" ) );
+	if ( ! $open ) {
+		pf_ask_code( $email, array( 'id' => $id, 'lost' => $lost ) );
+	}
+	pf_tell_moderators( $id, $lost );
 	pf_back( $lost ? 'partial' : 'sent' );
+}
+
+function pf_tell_moderators( int $id, int $lost ): void {
+	$title  = html_entity_decode( get_post( $id )->post_title, ENT_QUOTES, 'UTF-8' );
+	$sender = pf_sender( $id );
+	wp_mail( pf_inbox(), ( 'pf_funeral' === get_post_type( $id ) ? 'Funeral announcement to check soon: ' : 'To check on Pakistani.fi: ' ) . $title, "$sender sent in: $title\n" . ( $lost ? "$lost of the pictures could not be read and are missing.\n" : '' ) . "\n" . admin_url( "post.php?post=$id&action=edit" ) );
 }
 add_action( 'admin_post_pf_submit', 'pf_handle_submit' );
 // Only funeral announcements and consular visits are taken from visitors without an account.

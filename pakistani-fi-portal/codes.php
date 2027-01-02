@@ -30,18 +30,66 @@ function pf_prove_email( string $email, string $form, bool $always = false ): vo
 	if ( ( pf_proven() && 0 === strcasecmp( $email, pf_proven() ) ) || ( ! $always && pf_own_email( $email ) ) ) {
 		return;
 	}
+	pf_ask_code( $email, array(
+		'form' => $form,
+		'post' => base64_encode( (string) wp_json_encode( array_filter( $_POST, 'is_string' ) ) ),
+	) );
+}
+
+/** Emails a code and shows the form for typing it. What waits for the code is in $what. */
+function pf_ask_code( string $email, array $what ): void {
 	$token = bin2hex( random_bytes( 16 ) );
-	$wait  = array(
-		'form'  => $form,
+	$wait  = $what + array(
 		'email' => $email,
 		'user'  => get_current_user_id(),
 		'tries' => 0,
 		'sends' => 0,
 		'until' => time() + PF_CODE_MINUTES * MINUTE_IN_SECONDS,
-		'post'  => base64_encode( (string) wp_json_encode( array_filter( $_POST, 'is_string' ) ) ),
 	);
-	pf_back( ...pf_send_code( $token, $wait ) );
+	$result = pf_send_code( $token, $wait );
+	if ( '' === $result[1] ) {
+		pf_wait_drop( $token, $wait ); // No code went out, so nothing can complete it.
+	}
+	pf_back( ...$result );
 }
+
+/* A form with pictures cannot be kept as text. Its post is saved as a draft, which the code turns into a submission. */
+
+function pf_is_unproven( int $id ): bool {
+	return $id && 'draft' === get_post_status( $id ) && pf_meta( 'unproven', $id );
+}
+
+/** Ends the wait, and removes the draft and its pictures if there is one. */
+function pf_wait_drop( string $token, array $wait ): void {
+	delete_transient( 'pf_wait_' . $token );
+	if ( pf_is_unproven( (int) ( $wait['id'] ?? 0 ) ) ) {
+		wp_delete_post( (int) $wait['id'], true );
+	}
+}
+
+function pf_finish_post( array $wait ): void {
+	$id = (int) $wait['id'];
+	if ( ! pf_is_unproven( $id ) ) {
+		pf_back( 'codeover' );
+	}
+	delete_post_meta( $id, '_pf_unproven' );
+	update_post_meta( $id, '_pf_email_ok', current_time( 'Y-m-d H:i' ) );
+	wp_update_post( array( 'ID' => $id, 'post_status' => 'pending' ) );
+	pf_tell_moderators( $id, (int) $wait['lost'] );
+	pf_back( $wait['lost'] ? 'partial' : 'sent' );
+}
+
+add_filter( 'display_post_states', static fn( $states, $post ) => pf_is_unproven( $post->ID ) ? array( 'pf_unproven' => 'Waiting for the sender\'s email code' ) : $states, 10, 2 );
+
+add_action( 'pf_tidy', function () {
+	foreach ( get_posts( array( 'post_type' => pf_sent_types(), 'post_status' => 'draft', 'meta_key' => '_pf_unproven', 'date_query' => array( array( 'column' => 'post_modified', 'before' => '1 hour ago' ) ), 'numberposts' => 200, 'fields' => 'ids' ) ) as $id ) {
+		wp_delete_post( $id, true );
+	}
+	// A sender's email is only needed for checking, so it goes when contact messages go.
+	foreach ( get_posts( array( 'post_type' => pf_sent_types(), 'post_status' => array( 'publish', 'draft', 'pending', 'private', 'trash' ), 'meta_key' => '_pf_own_email', 'date_query' => array( array( 'before' => pf_privacy_options()['months'] . ' months ago' ) ), 'numberposts' => 500, 'fields' => 'ids' ) ) as $id ) {
+		delete_post_meta( $id, '_pf_own_email' );
+	}
+} );
 
 /** @return array{0:string,1:string} the message to show, and the waiting form's key */
 function pf_send_code( string $token, array $wait ): array {
@@ -125,7 +173,7 @@ function pf_handle_code(): void {
 		pf_back( 'codeover' );
 	}
 	if ( ! empty( $_POST['pf_stop'] ) ) {
-		delete_transient( 'pf_wait_' . $token );
+		pf_wait_drop( $token, $wait );
 		pf_back( 'stopped' );
 	}
 	if ( ! empty( $_POST['pf_again'] ) ) {
@@ -135,7 +183,7 @@ function pf_handle_code(): void {
 	if ( ! hash_equals( $wait['code'], wp_hash( $token . $code ) ) ) {
 		$wait['tries']++;
 		if ( $wait['tries'] >= PF_CODE_TRIES ) {
-			delete_transient( 'pf_wait_' . $token );
+			pf_wait_drop( $token, $wait );
 			pf_back( 'codeover' );
 		}
 		pf_wait_save( $token, $wait );
@@ -144,6 +192,9 @@ function pf_handle_code(): void {
 	// Only the request that removes the waiting form may complete it, so pressing twice sends it once.
 	if ( ! delete_transient( 'pf_wait_' . $token ) ) {
 		pf_back( 'codeover' );
+	}
+	if ( isset( $wait['id'] ) ) {
+		pf_finish_post( $wait );
 	}
 	$_POST = (array) json_decode( (string) base64_decode( $wait['post'] ), true );
 	pf_proven( $wait['email'] );
@@ -205,7 +256,8 @@ add_action( 'admin_post_pf_official', function () {
 
 /* ---- The privacy notice ---- */
 
-const PF_CODE_NOTICE = '<li><strong>Email codes:</strong> when a form asks for your email, we send a code to it to check that it is yours. The form waits on our site until you type the code. If you do not, it is deleted within about a day. Basis: our legitimate interest in stopping false messages.</li>' . "\n";
+const PF_CODE_BASIS  = 'Moderators see the email that was confirmed for a post, and we delete it after [pf_months] months. Basis: our legitimate interest in stopping false messages.';
+const PF_CODE_NOTICE = '<li><strong>Email codes:</strong> when a form asks for your email, we send a code to it to check that it is yours. The form waits on our site until you type the code. If you do not, it is deleted within about a day. ' . PF_CODE_BASIS . '</li>' . "\n";
 add_action( 'init', function () {
 	if ( ! get_option( 'pf_built' ) || ! pf_once( 'pf_code_notice_added' ) ) {
 		return;
@@ -215,5 +267,16 @@ add_action( 'init', function () {
 		wp_update_post( wp_slash( array( 'ID' => $notice->ID, 'post_content' => str_replace( PF_NOTICE_REPORTS, PF_CODE_NOTICE . PF_NOTICE_REPORTS, $notice->post_content ) ) ) );
 	}
 }, 56 );
+// Notices that got the line in version 1.8.6 do not mention the email kept with a post yet.
+add_action( 'init', function () {
+	if ( ! get_option( 'pf_built' ) || ! pf_once( 'pf_code_notice_2' ) ) {
+		return;
+	}
+	$notice = get_post( (int) get_option( 'wp_page_for_privacy_policy' ) );
+	$old    = 'deleted within about a day. Basis: our legitimate interest in stopping false messages.';
+	if ( $notice && str_contains( $notice->post_content, $old ) ) {
+		wp_update_post( wp_slash( array( 'ID' => $notice->ID, 'post_content' => str_replace( $old, 'deleted within about a day. ' . PF_CODE_BASIS, $notice->post_content ) ) ) );
+	}
+}, 57 );
 // WordPress clears old transients once a day as well. This also covers sites where that job is off.
 add_action( 'pf_tidy', static fn() => delete_expired_transients( true ) );

@@ -63,12 +63,14 @@ function pf_consent_box( WP_Post $post ): void {
 	}
 	$u = get_userdata( $post->post_author );
 	printf( '<p>Agreed on %s: “%s”</p>', esc_html( pf_meta( 'declared', $post->ID ) ), esc_html( pf_meta( 'declared_text', $post->ID ) ) );
-	if ( $u ) {
+	if ( $u && ! pf_meta( 'own_email', $post->ID ) ) {
 		printf( '<p>If anything is unclear, <a href="mailto:%s">email the sender</a> and ask to see the consent.</p>', esc_attr( $u->user_email ) );
 	}
 	$proven = pf_meta( 'email_ok', $post->ID );
-	if ( pf_meta( 'email', $post->ID ) ) {
-		printf( '<p>%2$s<a href="mailto:%1$s">Write to %1$s</a> if anything is unclear.%3$s</p>', esc_attr( pf_meta( 'email', $post->ID ) ), $u ? '' : 'Sent without an account. ', $proven ? ' The sender proved with a code that this address is theirs.' : ' <strong>This address was not checked with a code.</strong>' );
+	// On a business listing, 'email' is the public address of the business.
+	$email = pf_meta( 'own_email', $post->ID ) ?: ( in_array( $post->post_type, array( 'pf_funeral', 'pf_visit' ), true ) ? pf_meta( 'email', $post->ID ) : '' );
+	if ( $email ) {
+		printf( '<p>%2$s<a href="mailto:%1$s">Write to %1$s</a> if anything is unclear.%3$s</p>', esc_attr( $email ), $u ? '' : 'Sent without an account. ', $proven ? ' The sender proved with a code that this address is theirs.' : ' <strong>This address was not checked with a code.</strong>' );
 	}
 	if ( 'pf_visit' === $post->post_type && ! $proven ) {
 		echo '<p><strong>Anyone can type any name or email address here.</strong> Before you publish, write to the embassy at consular@pakistanembassy.se or call +46 8 50 353 070, and ask if the visit is true.</p>';
