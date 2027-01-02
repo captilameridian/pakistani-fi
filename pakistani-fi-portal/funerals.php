@@ -7,24 +7,110 @@ function pf_funeral_declaration(): string {
 	return 'I belong to the family, or the family has asked me to send this. The details are true, and the family agrees to them being on a public website. Anyone else named here has agreed too. My name will be shown on the announcement.';
 }
 
-/** Announcements that still matter: the prayer is today or later, or its time is not known and the news is under a week old. */
+/** Announcements that still matter: the prayer or burial is today or later, or the time is not known and the news is under a week old. */
 function pf_current_funerals( int $n ): array {
 	$today = current_time( 'Y-m-d' );
 	$posts = get_posts( array( 'post_type' => 'pf_funeral', 'numberposts' => 50 ) );
 	$posts = array_filter( $posts, static function ( $p ) use ( $today ) {
-		$prayer = pf_meta( 'prayer', $p->ID );
-		return $prayer ? substr( $prayer, 0, 10 ) >= $today : get_post_time( 'U', true, $p ) > time() - WEEK_IN_SECONDS;
+		$last = max( pf_meta( 'prayer', $p->ID ), pf_meta( 'burial_at', $p->ID ) );
+		return $last ? substr( $last, 0, 10 ) >= $today : get_post_time( 'U', true, $p ) > time() - WEEK_IN_SECONDS;
 	} );
 	return array_slice( $posts, 0, $n );
 }
 
 /** When the prayer is, in words. Midnight means that the hour is not known yet, as it does for events. */
-function pf_prayer_when( ?int $id = null ): string {
-	if ( ! pf_meta( 'prayer', $id ) ) {
+function pf_prayer_when( ?int $id = null, string $key = 'prayer' ): string {
+	return pf_when( '00:00' === pf_when( 'H:i', $key, $id ) ? 'l j F Y' : 'l j F Y, H:i', $key, $id );
+}
+
+/** A place and its address on one line, with the city if the address leaves it out. */
+function pf_funeral_place( string $part, ?int $id = null ): string {
+	$burial = 'burial' === $part;
+	$place  = implode( ', ', array_filter( array( pf_meta( $burial ? 'burial' : 'venue', $id ), pf_meta( $burial ? 'burial_address' : 'address', $id ) ) ) );
+	$city   = $burial ? '' : pf_term( 'pf_city', $id ); // The cemetery can be in another city.
+	return $city && false === mb_stripos( $place, $city ) ? ltrim( "$place, $city", ', ' ) : $place;
+}
+
+/* ---- Add to calendar: a file that phones and computers open, and a link for Google Calendar ---- */
+
+/** @return array{title:string,start:string,end:string,day:bool,place:string}|array{} */
+function pf_funeral_entry( string $part, int $id ): array {
+	$raw = pf_meta( 'burial' === $part ? 'burial_at' : 'prayer', $id );
+	$d   = $raw ? date_create_immutable( $raw, wp_timezone() ) : false;
+	if ( ! $d ) {
+		return array();
+	}
+	$day = '00:00' === $d->format( 'H:i' );
+	$utc = new DateTimeZone( 'UTC' );
+	return array(
+		'title' => ( 'burial' === $part ? 'Burial: ' : 'Janazah: ' ) . html_entity_decode( get_the_title( $id ), ENT_QUOTES, 'UTF-8' ),
+		// Nobody gives an end time, so an hour is set aside.
+		'start' => $day ? $d->format( 'Ymd' ) : $d->setTimezone( $utc )->format( 'Ymd\THis\Z' ),
+		'end'   => $day ? $d->modify( '+1 day' )->format( 'Ymd' ) : $d->setTimezone( $utc )->modify( '+1 hour' )->format( 'Ymd\THis\Z' ),
+		'day'   => $day,
+		'place' => pf_funeral_place( $part, $id ),
+	);
+}
+
+function pf_funeral_ics( string $part, int $id ): string {
+	$e = pf_funeral_entry( $part, $id );
+	if ( ! $e ) {
 		return '';
 	}
-	return pf_when( '00:00' === pf_when( 'H:i', 'prayer', $id ) ? 'l j F Y' : 'l j F Y, H:i', 'prayer', $id );
+	$text  = static fn( string $s ) => str_replace( array( '\\', ';', ',', "\n" ), array( '\\\\', '\;', '\,', '\n' ), $s );
+	$value = $e['day'] ? ';VALUE=DATE:' : ':';
+	$lines = array(
+		'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Pakistani.fi//Funerals//EN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+		"UID:funeral-$id-$part@" . wp_parse_url( home_url(), PHP_URL_HOST ),
+		'DTSTAMP:' . get_post_modified_time( 'Ymd\THis\Z', true, $id ),
+		'DTSTART' . $value . $e['start'], 'DTEND' . $value . $e['end'],
+		'SUMMARY:' . $text( $e['title'] ), 'LOCATION:' . $text( $e['place'] ), 'DESCRIPTION:' . $text( get_permalink( $id ) ), 'URL:' . get_permalink( $id ),
+		'END:VEVENT', 'END:VCALENDAR',
+	);
+	// The format allows 75 bytes a line. mb_strcut never cuts through a letter.
+	$out = '';
+	foreach ( $lines as $line ) {
+		while ( strlen( $line ) > 74 ) {
+			$head = mb_strcut( $line, 0, 74, 'UTF-8' );
+			$out .= $head . "\r\n";
+			$line = ' ' . substr( $line, strlen( $head ) );
+		}
+		$out .= $line . "\r\n";
+	}
+	return $out;
 }
+
+add_action( 'template_redirect', function () {
+	$part = isset( $_GET['calendar'] ) && is_string( $_GET['calendar'] ) ? sanitize_key( $_GET['calendar'] ) : '';
+	$id   = (int) get_queried_object_id();
+	if ( ! is_singular( 'pf_funeral' ) || ! in_array( $part, array( 'prayer', 'burial' ), true ) || 'publish' !== get_post_status( $id ) || post_password_required( $id ) ) {
+		return;
+	}
+	$ics = pf_funeral_ics( $part, $id );
+	if ( $ics ) {
+		nocache_headers();
+		header( 'Content-Type: text/calendar; charset=utf-8' );
+		header( "Content-Disposition: attachment; filename=\"$part-$id.ics\"" );
+		echo $ics; // phpcs:ignore -- a calendar file, not a page.
+		exit;
+	}
+} );
+
+add_filter( 'the_content', function ( string $content ) {
+	if ( ! is_singular( 'pf_funeral' ) || ! in_the_loop() || ! is_main_query() ) {
+		return $content;
+	}
+	$html = '';
+	foreach ( array( 'prayer' => array( 'prayer', 'the funeral prayer' ), 'burial' => array( 'burial_at', 'the burial' ) ) as $part => list( $key, $name ) ) {
+		$e = pf_funeral_entry( $part, get_the_ID() );
+		if ( ! $e || substr( pf_meta( $key ), 0, 10 ) < current_time( 'Y-m-d' ) ) {
+			continue;
+		}
+		$google = 'https://calendar.google.com/calendar/render?' . http_build_query( array( 'action' => 'TEMPLATE', 'text' => $e['title'], 'dates' => $e['start'] . '/' . $e['end'], 'location' => $e['place'], 'details' => get_permalink() ) );
+		$html  .= sprintf( '<p class="pf-cal"><strong>Add %s to your calendar</strong> <a class="btn" rel="nofollow" href="%s">Phone or computer</a> <a class="btn" rel="nofollow noopener" href="%s">Google Calendar</a></p>', esc_html( $name ), esc_url( add_query_arg( 'calendar', $part, get_permalink() ) ), esc_url( $google ) );
+	}
+	return $content . $html;
+}, 25 );
 
 const PF_FUNERAL_GUIDE = '<p><strong>Coming soon.</strong> This guide will explain, step by step, what needs to be done when a Muslim passes away in Finland.</p>
 <p>If you need help now, contact your nearest mosque or Islamic community.</p>
