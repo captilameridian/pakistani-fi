@@ -2,6 +2,17 @@
 
 Each release shows the newest section in WordPress, under "View details". Write it for the person who runs the site.
 
+## 2027-01-02, weekly newsletter
+
+- New newsletter page, linked from the homepage and at the bottom of every page. People tick the topics they want: upcoming events, funeral congregations, news of the past week, and other community updates. They confirm their email with a code.
+- The newsletter writes and sends itself every Friday at 16:00 Finnish time. It covers the coming Monday to Sunday. Funerals on the same weekend are included too.
+- Yle headlines are left out of the email, because their terms allow use on a website and do not mention email. They stay on the News page.
+- Every email has a link to change the topics or unsubscribe. Unsubscribing deletes the address.
+- See the next one, send yourself a test, or pause it under Newsletter, Next newsletter.
+- The privacy notice has a new line about the newsletter.
+- This update includes the earlier updates, if you have not installed them yet.
+- Update both the plugin and the theme.
+
 ## 2027-01-02, accepted addresses on the visit form
 
 - The form for consular visits now says at the top, and next to the email field, which official email addresses it accepts. It follows the list under Consular visits, Who can announce.

@@ -85,6 +85,18 @@ $list   = static fn( string $type, int $n, array $more = array() ) => new WP_Que
 	<?php endif; ?>
 </section>
 
+<?php if ( function_exists( 'pf_news_topics' ) && pf_has_page( 'newsletter' ) ) : ?>
+<section class="wrap">
+	<div class="wa">
+		<div>
+			<h2>The week ahead, in your inbox</h2>
+			<p>Events, funeral congregations, news and community updates, every Friday at 16:00. You choose the topics, and we will not sell your data.</p>
+		</div>
+		<a class="btn" href="<?php echo esc_url( pf_url( 'newsletter' ) ); ?>">Get the newsletter</a>
+	</div>
+</section>
+<?php endif; ?>
+
 <?php
 $join = function_exists( 'pf_whatsapp_button' ) ? pf_whatsapp_button() : '';
 if ( $join ) :

@@ -1,7 +1,7 @@
 /*
 Theme Name: Pakistani.fi
 Description: The community theme for Pakistani.fi. Works with BuddyPress, bbPress and the Pakistani.fi Portal plugin.
-Version: 1.8.7
+Version: 1.9.0
 Requires at least: 6.5
 Requires PHP: 8.1
 Update URI: https://github.com/captilameridian/pakistani-fi
@@ -152,3 +152,5 @@ blockquote{margin:10px 0 0;padding:0;font:500 18px/1.35 Baloo,sans-serif}blockqu
 .visit{margin:0 0 28px}.visit .facts{margin-bottom:14px}
 .pf-more{border:1px solid var(--line);border-radius:14px;padding:6px 22px;margin-top:36px}.pf-more summary{font-weight:600;padding:12px 0;cursor:pointer}
 .pf-code{background:var(--pale);border-radius:14px;padding:22px;margin-bottom:32px;max-width:720px}.pf-code .pf-notice{background:#fde4ec}.pf-code #pf_code{max-width:220px;font-size:24px;letter-spacing:.2em}.pf-code .as-link{background:none;color:var(--green);padding:10px 16px 10px 0;text-decoration:underline;font-weight:500}.pf-code .as-link:hover{color:var(--pink)}
+.pf-topics{border:0;padding:0;margin:0 0 20px}.pf-topics legend{font:700 21px/1.25 Baloo,sans-serif;padding:0;margin-bottom:10px}.pf-topics p{margin:0;border-top:1px solid var(--line)}.pf-topics .pf-check{padding:12px 0;margin:0;cursor:pointer}
+.pf-promise{background:var(--pale);border-radius:12px;padding:14px 18px}.pf-leave{background:#fff;color:var(--ink);border:1px solid #8b9a93}

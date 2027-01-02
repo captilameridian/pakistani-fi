@@ -246,6 +246,7 @@ function pf_build(): void {
 	pf_add_news_page();
 	pf_add_embassy_page();
 	pf_add_funeral_pages();
+	pf_add_newsletter_page();
 	pf_draft_guides();
 	update_option( 'pf_built', 1 );
 	delete_option( 'rewrite_rules' );
@@ -298,7 +299,7 @@ function pf_privacy(): string {
 <li><strong>People in pictures, videos and texts:</strong> published with their consent, or a parent\'s or guardian\'s for a child. The sender confirms this and we check before publishing. Hidden data in pictures, such as location, is removed.</li>
 <li><strong>People profiles:</strong> published with the person\'s consent.</li>
 <li><strong>Origin, religion and similar details:</strong> some posts, pictures and profiles can reveal these. We publish them only with the person\'s explicit consent, or when the person has clearly made them public.</li>
-' . PF_FUNERAL_NOTICE . PF_VISIT_NOTICE . PF_CODE_NOTICE . '<li><strong>Reports:</strong> the reported link, the reason, and your email if you give it, to handle the report. Basis: our legal duties for user content.</li>
+' . PF_FUNERAL_NOTICE . PF_VISIT_NOTICE . PF_CODE_NOTICE . PF_NEWSLETTER_NOTICE . '<li><strong>Reports:</strong> the reported link, the reason, and your email if you give it, to handle the report. Basis: our legal duties for user content.</li>
 <li><strong>Contact messages:</strong> your name, email and message, to answer you. Basis: our legitimate interest in answering.</li>
 <li><strong>IP addresses and technical logs:</strong> to stop spam and keep the site secure. Basis: our legitimate interest in security.</li></ul>
 <h2>Withdrawing consent</h2><p>You can withdraw your consent, or your child\'s, at any time. Use the link under the post, the report page or our contact email, and we take the picture, text or profile down. You do not need an account.</p>
