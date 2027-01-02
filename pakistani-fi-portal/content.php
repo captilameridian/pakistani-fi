@@ -35,6 +35,18 @@ function pf_fields( string $type ): array {
 			'instructions' => array( 'Instructions from the organiser, such as parking or what to bring', 'textarea', false ),
 			'relation'   => array( 'Link to the family, such as son or mosque, seen only by moderators', 'text', true ),
 		),
+		'pf_visit'   => array(
+			'start'         => array( 'Visit starts, date and time', 'datetime-local', true ),
+			'end'           => array( 'Visit ends, date and time', 'datetime-local', false ),
+			'venue'         => array( 'Venue', 'text', true ),
+			'address'       => array( 'Full address: street, postcode and city', 'text', true ),
+			'contact'       => array( 'Contact person, shown to everyone', 'text', true ),
+			'phone'         => array( 'Contact phone number, shown to everyone', 'tel', false ),
+			'contact_email' => array( 'Contact email, shown to everyone', 'email', false ),
+			'url'           => array( 'Link for booking an appointment', 'url', false ),
+			'bring'         => array( 'What to bring, such as documents, photos and fees', 'textarea', false ),
+			'position'      => array( 'Your position at the embassy or consulate, seen only by moderators', 'text', true ),
+		),
 		'pf_listing' => array(
 			'address' => array( 'Street address', 'text', false ),
 			'phone'   => array( 'Phone', 'tel', false ),
@@ -122,6 +134,15 @@ function pf_register_content(): void {
 			'show_in_rest' => false,
 		) );
 	}
+	// Visits have no pages of their own. The embassy page lists them.
+	register_post_type( 'pf_visit', array(
+		'labels'       => array( 'name' => 'Consular visits', 'singular_name' => 'Consular visit', 'add_new_item' => 'Add consular visit', 'edit_item' => 'Edit consular visit', 'not_found' => 'Nothing here yet.' ),
+		'public'       => false,
+		'show_ui'      => true,
+		'menu_icon'    => 'dashicons-building',
+		'supports'     => array( 'title', 'editor', 'author' ),
+		'show_in_rest' => false,
+	) );
 	$tax = static fn( $name, $slug, $types ) => array( $types, array(
 		'label'             => $name,
 		'hierarchical'      => true,
@@ -130,7 +151,7 @@ function pf_register_content(): void {
 		'rewrite'           => array( 'slug' => $slug, 'with_front' => false ),
 	) );
 	foreach ( array(
-		'pf_city'  => $tax( 'Cities', 'city', array( 'pf_event', 'pf_highlight', 'pf_funeral', 'pf_listing', 'pf_profile', 'post' ) ),
+		'pf_city'  => $tax( 'Cities', 'city', array( 'pf_event', 'pf_highlight', 'pf_funeral', 'pf_visit', 'pf_listing', 'pf_profile', 'post' ) ),
 		'pf_trade' => $tax( 'Business types', 'business-type', array( 'pf_listing' ) ),
 		'pf_field' => $tax( 'Fields of work', 'field', array( 'pf_profile' ) ),
 	) as $key => $def ) {
@@ -256,7 +277,7 @@ add_action( 'pre_get_posts', function ( WP_Query $q ) {
 
 /* Admin boxes. */
 add_action( 'add_meta_boxes', function () {
-	foreach ( array( 'pf_event', 'pf_highlight', 'pf_funeral', 'pf_listing', 'pf_profile' ) as $type ) {
+	foreach ( array( 'pf_event', 'pf_highlight', 'pf_funeral', 'pf_visit', 'pf_listing', 'pf_profile' ) as $type ) {
 		add_meta_box( 'pf_details', 'Details', 'pf_details_box', $type, 'normal', 'high' );
 	}
 } );

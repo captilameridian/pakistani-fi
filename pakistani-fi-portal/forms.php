@@ -7,10 +7,21 @@ function pf_form_types(): array {
 		'event'   => array( 'pf_event', 'Event name', 'What will happen, and who is it for?', 'Send event' ),
 		'highlight' => array( 'pf_highlight', 'Name of the event', 'How did it go? Tell the highlights', 'Send highlights' ),
 		'funeral' => array( 'pf_funeral', 'Name of the person who passed away', 'Message from the family', 'Send announcement' ),
+		'visit'   => array( 'pf_visit', 'What the visit is for, such as passport and NICOP services', 'Services offered, and who can come', 'Send visit' ),
 		'listing' => array( 'pf_listing', 'Business name', 'What do you offer?', 'Send listing' ),
 		'profile' => array( 'pf_profile', 'Your name', 'Your story: how you started, what you do, and what helped you in Finland', 'Send profile' ),
 		'story'   => array( 'post', 'Title', 'Your story', 'Send story' ),
 	);
+}
+
+/** Forms that visitors can send without an account. They ask for an email address, and take no pictures. */
+function pf_open_form( string $type ): bool {
+	return in_array( $type, array( 'funeral', 'visit' ), true );
+}
+
+/** The words the sender of each kind agrees to. */
+function pf_declaration_for( string $type ): string {
+	return array( 'funeral' => pf_funeral_declaration(), 'visit' => pf_visit_declaration() )[ $type ] ?? pf_declaration();
 }
 
 function pf_term_select( string $tax, string $name, string $label ): string {
@@ -34,6 +45,7 @@ function pf_notice(): string {
 		'missing' => 'Please fill in all the required fields and try again.',
 		'partial' => 'Thank you, a moderator will check it. Some of the pictures could not be read, so please send those to us through the contact page.',
 		'past'    => 'This event has already started. Please share its highlights instead.',
+		'over'    => 'This visit is already over, or it ends before it starts. Please check the dates.',
 		'future'  => 'The date of the event is still ahead. Please use the form for upcoming events.',
 		'images'  => 'One of the pictures could not be used, or there were too many. Use JPG, PNG or WebP under 12 MB each. Nothing was sent.',
 		'rights'  => 'Please give your full name and confirm that everyone in the post has agreed. Nothing was sent.',
@@ -55,12 +67,13 @@ add_shortcode( 'pf_form', function ( $atts ) {
 		return '';
 	}
 	$funeral = 'funeral' === $type;
-	if ( ! is_user_logged_in() && ! $funeral ) {
+	$open    = pf_open_form( $type );
+	if ( ! is_user_logged_in() && ! $open ) {
 		return sprintf( '<p class="pf-notice">Members can send this in. <a href="%s">Log in</a>%s.</p>', esc_url( wp_login_url( get_permalink() ) ), get_option( 'users_can_register' ) ? sprintf( ' or <a href="%s">join for free</a>', esc_url( wp_registration_url() ) ) : '' );
 	}
 	list( $post_type, $title, $text, $button ) = $types[ $type ];
 	ob_start();
-	echo pf_notice(); // phpcs:ignore -- escaped inside.
+	echo 'visit' === $type ? '' : pf_notice(); // phpcs:ignore -- escaped inside. The embassy page shows it at the top.
 	?>
 	<form class="pf-form" method="post" enctype="multipart/form-data" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 		<input type="hidden" name="action" value="pf_submit">
@@ -90,7 +103,7 @@ add_shortcode( 'pf_form', function ( $atts ) {
 		<?php
 		$gallery = in_array( $post_type, pf_gallery_types(), true );
 		$max     = $gallery ? pf_picture_limit() : 1;
-		if ( ! $funeral ) :
+		if ( ! $open ) :
 		wp_enqueue_script( 'pf-submit', PF_URL . 'submit.js', array(), PF_VERSION, array( 'in_footer' => true ) );
 		?>
 		<div class="pf-pics">
@@ -104,15 +117,15 @@ add_shortcode( 'pf_form', function ( $atts ) {
 			<p><label for="pf_videos">YouTube links <small>optional, one on each line, up to <?php echo (int) PF_VIDEO_LIMIT; ?>. Video files cannot be uploaded.</small></label><textarea id="pf_videos" name="pf_videos" rows="2" maxlength="1000" placeholder="https://youtu.be/…"></textarea></p>
 		<?php endif; ?>
 		<?php if ( 'profile' !== $type ) : ?>
-			<p><label for="pf_sender">Your full name <small>shown on the post</small></label><input id="pf_sender" name="pf_sender" maxlength="100" autocomplete="name" required></p>
+			<p><label for="pf_sender">Your full name <small><?php echo 'visit' === $type ? 'seen only by moderators' : 'shown on the post'; ?></small></label><input id="pf_sender" name="pf_sender" maxlength="100" autocomplete="name" required></p>
 		<?php endif; ?>
-		<?php if ( $funeral && ! is_user_logged_in() ) : ?>
-			<p><label for="pf_email">Your email <small>not shown, so that we can check the announcement with you</small></label><input id="pf_email" name="pf_email" type="email" maxlength="200" autocomplete="email" required></p>
+		<?php if ( $open && ! is_user_logged_in() ) : ?>
+			<p><label for="pf_email">Your <?php echo $funeral ? '' : 'work '; ?>email <small>not shown, so that we can check the announcement with you</small></label><input id="pf_email" name="pf_email" type="email" maxlength="200" autocomplete="email" required></p>
 		<?php endif; ?>
 		<?php if ( 'profile' === $type ) : ?>
 			<p><label class="pf-check"><input type="checkbox" name="pf_consent" value="1" required> This is my own profile, and I agree to it being public. I can ask for it to be changed or removed at any time.</label></p>
 		<?php endif; ?>
-		<p><label class="pf-check"><input type="checkbox" name="pf_declare" value="1" required> <?php echo esc_html( $funeral ? pf_funeral_declaration() : pf_declaration() ); ?></label></p>
+		<p><label class="pf-check"><input type="checkbox" name="pf_declare" value="1" required> <?php echo esc_html( pf_declaration_for( $type ) ); ?></label></p>
 		<p class="pf-hp" aria-hidden="true"><label>Leave empty <input name="pf_more" tabindex="-1" autocomplete="off"></label></p>
 		<p><button><?php echo esc_html( $button ); ?></button></p>
 	</form>
@@ -145,7 +158,8 @@ function pf_handle_submit(): void {
 		pf_back( 'expired' );
 	}
 	$funeral = 'funeral' === $type;
-	if ( ! is_user_logged_in() && ! $funeral ) {
+	$open    = pf_open_form( $type );
+	if ( ! is_user_logged_in() && ! $open ) {
 		pf_back( 'expired' );
 	}
 	if ( ! empty( $_POST['pf_more'] ) ) {
@@ -161,8 +175,8 @@ function pf_handle_submit(): void {
 			pf_back( 'missing' );
 		}
 	}
-	$email = $funeral && ! is_user_logged_in() ? sanitize_email( wp_unslash( (string) ( $_POST['pf_email'] ?? '' ) ) ) : '';
-	if ( $funeral && ! is_user_logged_in() && ! is_email( $email ) ) {
+	$email = $open && ! is_user_logged_in() ? sanitize_email( wp_unslash( (string) ( $_POST['pf_email'] ?? '' ) ) ) : '';
+	if ( $open && ! is_user_logged_in() && ! is_email( $email ) ) {
 		pf_back( 'missing' );
 	}
 	if ( '' === $title || ( '' === $text && ! $funeral ) || ( 'profile' === $type && empty( $_POST['pf_consent'] ) ) ) {
@@ -171,11 +185,14 @@ function pf_handle_submit(): void {
 	if ( 'event' === $type && ( $meta['end'] ?: $meta['start'] ) < current_time( 'Y-m-d H:i' ) ) {
 		pf_back( 'past' );
 	}
+	if ( 'visit' === $type && ( ( $meta['end'] && $meta['end'] < $meta['start'] && ! str_ends_with( $meta['end'], ' 00:00' ) ) || substr( max( $meta['start'], $meta['end'] ), 0, 10 ) < current_time( 'Y-m-d' ) ) ) {
+		pf_back( 'over' );
+	}
 	if ( 'highlight' === $type && $meta['day'] > current_time( 'Y-m-d' ) ) {
 		pf_back( 'future' );
 	}
 	$gallery = in_array( $post_type, pf_gallery_types(), true );
-	$files   = $funeral ? array() : pf_sent_files();
+	$files   = $open ? array() : pf_sent_files();
 	$sender  = 'profile' === $type ? $title : pf_clean( (string) ( $_POST['pf_sender'] ?? '' ), 'text' );
 	if ( count( $files ) > ( $gallery ? pf_picture_limit() : 1 ) || count( array_filter( $files, 'pf_picture_ok' ) ) !== count( $files ) ) {
 		pf_back( 'images' );
@@ -205,7 +222,7 @@ function pf_handle_submit(): void {
 	}
 	update_post_meta( $id, '_pf_sender', wp_slash( $sender ) );
 	update_post_meta( $id, '_pf_declared', current_time( 'Y-m-d H:i' ) );
-	update_post_meta( $id, '_pf_declared_text', $funeral ? pf_funeral_declaration() : pf_declaration() );
+	update_post_meta( $id, '_pf_declared_text', pf_declaration_for( $type ) );
 	if ( $email ) {
 		update_post_meta( $id, '_pf_email', wp_slash( $email ) );
 	}
@@ -234,7 +251,7 @@ function pf_handle_submit(): void {
 	pf_back( $lost ? 'partial' : 'sent' );
 }
 add_action( 'admin_post_pf_submit', 'pf_handle_submit' );
-// Only funeral announcements are taken from visitors without an account.
+// Only funeral announcements and consular visits are taken from visitors without an account.
 add_action( 'admin_post_nopriv_pf_submit', 'pf_handle_submit' );
 
 /* When a request is larger than the server accepts, PHP drops all of it, the form's action included. */

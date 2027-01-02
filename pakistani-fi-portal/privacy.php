@@ -3,7 +3,7 @@
 defined( 'ABSPATH' ) || exit;
 
 function pf_sent_types(): array {
-	return array( 'pf_event', 'pf_highlight', 'pf_funeral', 'pf_listing', 'pf_profile', 'post' );
+	return array( 'pf_event', 'pf_highlight', 'pf_funeral', 'pf_visit', 'pf_listing', 'pf_profile', 'post' );
 }
 
 /** The words a sender agrees to. A copy is saved with each post, so later changes here do not alter old records. */
@@ -53,8 +53,11 @@ add_action( 'add_meta_boxes', function () {
 
 function pf_consent_box( WP_Post $post ): void {
 	wp_nonce_field( 'pf_check', 'pf_check_nonce' );
-	printf( '<p><label for="pf_sender"><strong>Name shown on the post</strong></label><br><input class="regular-text" id="pf_sender" name="pf_sender" value="%s"></p>', esc_attr( pf_sender( $post->ID ) ) );
+	printf( '<p><label for="pf_sender"><strong>%s</strong></label><br><input class="regular-text" id="pf_sender" name="pf_sender" value="%s"></p>', 'pf_visit' === $post->post_type ? 'Sent by, not shown on the page' : 'Name shown on the post', esc_attr( pf_sender( $post->ID ) ) );
 	if ( ! pf_meta( 'declared', $post->ID ) ) {
+		if ( 'pf_visit' === $post->post_type ) {
+			return;
+		}
 		echo '<p>This was not sent through a form. ' . ( 'post' === $post->post_type ? 'The article shows the name next to the date, without a note about consent.' : 'The person named here is shown as responsible for consent.' ) . '</p>';
 		return;
 	}
@@ -66,11 +69,18 @@ function pf_consent_box( WP_Post $post ): void {
 	if ( ! $u && pf_meta( 'email', $post->ID ) ) {
 		printf( '<p>Sent without an account. <a href="mailto:%1$s">Write to %1$s</a> to check it.</p>', esc_attr( pf_meta( 'email', $post->ID ) ) );
 	}
+	if ( 'pf_visit' === $post->post_type ) {
+		echo '<p><strong>Anyone can type any name or email address here.</strong> Before you publish, write to the embassy at consular@pakistanembassy.se or call +46 8 50 353 070, and ask if the visit is true.</p>';
+	}
+	$labels  = array(
+		'pf_funeral' => 'I have checked with the family, the sender or the mosque that this is true and that the family wants it published.',
+		'pf_visit'   => 'I have checked with the embassy or the consulate that this visit is true.',
+	);
 	$checked = pf_meta( 'checked', $post->ID );
 	printf(
 		'<p><label><input type="checkbox" name="pf_checked" value="1"%s> %s</label></p><p class="description">%s</p>',
 		checked( (bool) $checked, true, false ),
-		'pf_funeral' === $post->post_type ? 'I have checked with the family, the sender or the mosque that this is true and that the family wants it published.' : 'I have looked at the text, pictures and videos. People who can be recognised, above all children, have agreed or are blurred.',
+		$labels[ $post->post_type ] ?? 'I have looked at the text, pictures and videos. People who can be recognised, above all children, have agreed or are blurred.',
 		 $checked ? 'Checked ' . esc_html( $checked ) : 'The post cannot be published without this.'
 	);
 }
@@ -145,9 +155,9 @@ add_filter( 'rest_endpoints', function ( array $routes ) {
 function pf_person_posts( string $email, int $page, int $per = 50 ): array {
 	global $wpdb;
 	$user  = get_user_by( 'email', $email );
-	$types = "'pf_event','pf_highlight','pf_funeral','pf_listing','pf_profile','post','topic','reply'";
+	$types = "'pf_event','pf_highlight','pf_funeral','pf_visit','pf_listing','pf_profile','post','topic','reply'";
 	return array_map( 'intval', $wpdb->get_col( $wpdb->prepare(
-		"SELECT ID FROM $wpdb->posts p WHERE ( p.post_author = %d AND p.post_author > 0 AND p.post_type IN ($types) ) OR ( p.post_type IN ('pf_message','pf_report','pf_funeral') AND EXISTS ( SELECT 1 FROM $wpdb->postmeta m WHERE m.post_id = p.ID AND m.meta_key = '_pf_email' AND m.meta_value = %s ) ) ORDER BY ID LIMIT %d OFFSET %d", // phpcs:ignore -- fixed list.
+		"SELECT ID FROM $wpdb->posts p WHERE ( p.post_author = %d AND p.post_author > 0 AND p.post_type IN ($types) ) OR ( p.post_type IN ('pf_message','pf_report','pf_funeral','pf_visit') AND EXISTS ( SELECT 1 FROM $wpdb->postmeta m WHERE m.post_id = p.ID AND m.meta_key = '_pf_email' AND m.meta_value = %s ) ) ORDER BY ID LIMIT %d OFFSET %d", // phpcs:ignore -- fixed list.
 		$user ? $user->ID : 0, $email, $per, ( $page - 1 ) * $per
 	) ) );
 }
