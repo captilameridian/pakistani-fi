@@ -19,6 +19,15 @@ function pf_fields( string $type ): array {
 			'organiser' => array( 'Organiser', 'text', false ),
 			'visitors'  => array( 'About how many people came', 'text', false ),
 		),
+		'pf_funeral' => array(
+			'died'       => array( 'Date of death', 'date', false ),
+			'prayer'     => array( 'Funeral prayer (Janazah), date and time', 'datetime-local', false ),
+			'venue'      => array( 'Mosque or place of the prayer', 'text', false ),
+			'burial'     => array( 'Burial: cemetery and time', 'text', false ),
+			'condolence' => array( 'Condolences: place and time', 'text', false ),
+			'contact'    => array( 'Contact for questions, shown to everyone', 'text', false ),
+			'relation'   => array( 'Link to the family, such as son or mosque, seen only by moderators', 'text', true ),
+		),
 		'pf_listing' => array(
 			'address' => array( 'Street address', 'text', false ),
 			'phone'   => array( 'Phone', 'tel', false ),
@@ -83,6 +92,7 @@ function pf_register_content(): void {
 	$types = array(
 		'pf_event'   => array( 'Events', 'Event', 'events', 'dashicons-calendar-alt' ),
 		'pf_highlight' => array( 'Event highlights', 'Highlight', 'highlights', 'dashicons-images-alt2' ),
+		'pf_funeral' => array( 'Funerals', 'Funeral announcement', 'funerals', 'dashicons-megaphone' ),
 		'pf_listing' => array( 'Directory', 'Listing', 'directory', 'dashicons-store' ),
 		'pf_profile' => array( 'People', 'Profile', 'people', 'dashicons-id' ),
 	);
@@ -113,7 +123,7 @@ function pf_register_content(): void {
 		'rewrite'           => array( 'slug' => $slug, 'with_front' => false ),
 	) );
 	foreach ( array(
-		'pf_city'  => $tax( 'Cities', 'city', array( 'pf_event', 'pf_highlight', 'pf_listing', 'pf_profile', 'post' ) ),
+		'pf_city'  => $tax( 'Cities', 'city', array( 'pf_event', 'pf_highlight', 'pf_funeral', 'pf_listing', 'pf_profile', 'post' ) ),
 		'pf_trade' => $tax( 'Business types', 'business-type', array( 'pf_listing' ) ),
 		'pf_field' => $tax( 'Fields of work', 'field', array( 'pf_profile' ) ),
 	) as $key => $def ) {
@@ -198,7 +208,7 @@ add_action( 'pre_get_posts', function ( WP_Query $q ) {
 	if ( is_admin() || ! $q->is_main_query() ) {
 		return;
 	}
-	if ( ! $q->is_post_type_archive( array( 'pf_event', 'pf_highlight', 'pf_listing', 'pf_profile' ) ) && ! $q->is_home() ) {
+	if ( ! $q->is_post_type_archive( array( 'pf_event', 'pf_highlight', 'pf_funeral', 'pf_listing', 'pf_profile' ) ) && ! $q->is_home() ) {
 		return;
 	}
 	$tax = array();
@@ -237,7 +247,7 @@ add_action( 'pre_get_posts', function ( WP_Query $q ) {
 
 /* Admin boxes. */
 add_action( 'add_meta_boxes', function () {
-	foreach ( array( 'pf_event', 'pf_highlight', 'pf_listing', 'pf_profile' ) as $type ) {
+	foreach ( array( 'pf_event', 'pf_highlight', 'pf_funeral', 'pf_listing', 'pf_profile' ) as $type ) {
 		add_meta_box( 'pf_details', 'Details', 'pf_details_box', $type, 'normal', 'high' );
 	}
 } );

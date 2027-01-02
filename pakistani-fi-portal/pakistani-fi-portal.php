@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: Pakistani.fi Portal
- * Description: Events, business directory, people profiles, member submissions, reports and one-click setup for Pakistani.fi. Works with BuddyPress and bbPress.
+ * Description: Events, funeral announcements, business directory, people profiles, member submissions, reports and one-click setup for Pakistani.fi. Works with BuddyPress and bbPress.
  * Version: 1.8.1
  * Requires at least: 6.5
  * Requires PHP: 8.1
@@ -20,6 +20,7 @@ require PF_DIR . 'gallery.php';
 require PF_DIR . 'privacy.php';
 require PF_DIR . 'members.php';
 require PF_DIR . 'forms.php';
+require PF_DIR . 'funerals.php';
 require PF_DIR . 'news.php';
 require PF_DIR . 'whatsapp.php';
 require PF_DIR . 'contact.php';

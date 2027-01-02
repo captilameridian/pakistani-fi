@@ -5,6 +5,16 @@ Each release shows the newest section in WordPress, under "View details". Write 
 ## 2027-01-02, embassy contacts
 
 - New page with the contacts of the Embassy of Pakistan in Stockholm and the honorary consulate in Helsinki, linked at the bottom of every page and from the directory. You can edit it in WordPress under Pages.
+- This update includes the funeral announcements, if you have not installed them yet.
+- Update both the plugin and the theme.
+
+## 2027-01-02, funeral announcements
+
+- New Funerals page in the menu, for all Muslims in Finland. Anyone can send in an announcement, without an account. It appears only after you approve it under Submissions, and you get an email for each one.
+- The homepage shows funeral announcements while they are current, and nothing when there are none.
+- New Funeral guide page, marked as coming soon.
+- The privacy notice has a new line about funeral announcements.
+- Update both the plugin and the theme.
 
 ## 2027-01-01, guides without the consent note
 
