@@ -2,6 +2,13 @@
 
 Each release shows the newest section in WordPress, under "View details". Write it for the person who runs the site.
 
+## 2027-01-02, one funeral link
+
+- The menu shows one Funerals link instead of two. The second copies of the two funeral pages move to the bin.
+- Funeral announcements are now at the top of the homepage, above the upcoming events.
+- This update includes the embassy contacts page, if you have not installed it yet.
+- Update both the plugin and the theme.
+
 ## 2027-01-02, embassy contacts
 
 - New page with the contacts of the Embassy of Pakistan in Stockholm and the honorary consulate in Helsinki, linked at the bottom of every page and from the directory. You can edit it in WordPress under Pages.

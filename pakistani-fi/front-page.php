@@ -22,6 +22,26 @@ $list   = static fn( string $type, int $n, array $more = array() ) => new WP_Que
 	<?php pf_card( 'scene' ); ?>
 </section>
 
+<?php if ( function_exists( 'pf_current_funerals' ) ) : ?>
+<section class="wrap">
+	<div class="head"><h2>Funeral announcements</h2><a href="<?php echo esc_url( pf_url( 'funerals' ) ); ?>">See all</a></div>
+	<?php
+	$funerals = pf_current_funerals( 3 );
+	if ( $funerals ) {
+		echo '<ul class="shops">';
+		foreach ( $funerals as $post ) {
+			setup_postdata( $post );
+			pf_card( 'funeral' );
+		}
+		echo '</ul>';
+		wp_reset_postdata();
+	} else {
+		printf( '<p class="empty">There are no announcements right now. <a href="%s">Announce a funeral</a>.</p>', esc_url( pf_url( 'announce-funeral' ) ) );
+	}
+	?>
+</section>
+<?php endif; ?>
+
 <?php if ( $portal ) : ?>
 <section class="wrap split">
 	<div>
@@ -66,21 +86,6 @@ $list   = static fn( string $type, int $n, array $more = array() ) => new WP_Que
 </section>
 
 <?php
-$funerals = function_exists( 'pf_current_funerals' ) ? pf_current_funerals( 3 ) : array();
-if ( $funerals ) :
-	?>
-<section class="wrap">
-	<div class="head"><h2>Funeral announcements</h2><a href="<?php echo esc_url( pf_url( 'funerals' ) ); ?>">See all</a></div>
-	<ul class="shops"><?php
-	foreach ( $funerals as $post ) {
-		setup_postdata( $post );
-		pf_card( 'funeral' );
-	}
-	wp_reset_postdata();
-	?></ul>
-</section>
-	<?php
-endif;
 $join = function_exists( 'pf_whatsapp_button' ) ? pf_whatsapp_button() : '';
 if ( $join ) :
 	?>

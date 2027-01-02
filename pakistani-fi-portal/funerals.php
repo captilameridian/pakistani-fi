@@ -49,10 +49,30 @@ function pf_add_funeral_pages(): void {
 }
 // A site set up with an earlier version gets the pages by itself, once.
 add_action( 'init', function () {
-	if ( get_option( 'pf_built' ) && ! get_option( 'pf_funerals_added' ) ) {
+	if ( get_option( 'pf_built' ) && pf_once( 'pf_funerals_added' ) ) {
 		pf_add_funeral_pages();
 	}
 }, 50 );
+
+/** Version 1.8.0 could add the menu link and the pages twice. The first of each stays, and so does any page someone has edited. */
+function pf_remove_funeral_doubles(): void {
+	$menu  = wp_get_nav_menu_object( 'Main' );
+	$links = $menu ? array_filter( wp_get_nav_menu_items( $menu ) ?: array(), static fn( $i ) => str_contains( $i->url, '/funerals/' ) ) : array();
+	foreach ( array_slice( $links, 1 ) as $item ) {
+		wp_delete_post( $item->ID, true );
+	}
+	foreach ( array( 'Announce a funeral', 'Funeral guide' ) as $title ) {
+		$pages = get_posts( array( 'post_type' => 'page', 'title' => $title, 'post_status' => 'publish', 'numberposts' => 10, 'orderby' => 'ID', 'order' => 'ASC' ) );
+		foreach ( array_slice( $pages, 1 ) as $p ) {
+			$p->post_date === $p->post_modified && wp_trash_post( $p->ID );
+		}
+	}
+}
+add_action( 'init', function () {
+	if ( get_option( 'pf_funerals_added' ) && pf_once( 'pf_funeral_doubles_removed' ) ) {
+		pf_remove_funeral_doubles();
+	}
+}, 60 );
 
 // The sender's email is only needed for checking, so it goes when contact messages go.
 add_action( 'pf_tidy', function () {
