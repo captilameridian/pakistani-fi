@@ -56,7 +56,7 @@ function pf_add_embassy_page(): void {
 }
 // A site set up with an earlier version gets the page by itself, once.
 add_action( 'init', function () {
-	if ( get_option( 'pf_built' ) && ! get_option( 'pf_embassy_added' ) ) {
+	if ( get_option( 'pf_built' ) && pf_once( 'pf_embassy_added' ) ) {
 		pf_add_embassy_page();
 	}
 }, 50 );

@@ -105,6 +105,18 @@ add_action( 'admin_post_pf_setup', function () {
 	exit;
 } );
 
+/** True for one request only, even when several visitors arrive in the same second. update_option() cannot promise that. */
+function pf_once( string $option ): bool {
+	global $wpdb;
+	if ( get_option( $option ) ) {
+		return false;
+	}
+	$won = 1 === (int) $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO $wpdb->options (option_name, option_value, autoload) VALUES (%s, '1', 'on')", $option ) );
+	wp_cache_delete( 'alloptions', 'options' );
+	wp_cache_delete( 'notoptions', 'options' );
+	return $won;
+}
+
 function pf_page( string $slug, string $title, string $content = '', string $status = 'publish' ): int {
 	$found = get_posts( array( 'post_type' => 'page', 'name' => $slug, 'post_status' => array( 'publish', 'draft', 'pending', 'private' ), 'numberposts' => 1, 'fields' => 'ids' ) );
 	return $found ? (int) $found[0] : (int) wp_insert_post( wp_slash( array( 'post_type' => 'page', 'post_name' => $slug, 'post_title' => $title, 'post_content' => $content, 'post_status' => $status, 'comment_status' => 'closed' ) ) );
