@@ -33,6 +33,10 @@ function pf_topics(): array {
 }
 
 add_shortcode( 'pf_contact', function () {
+	$code = pf_code_form();
+	if ( $code ) {
+		return $code;
+	}
 	$user = wp_get_current_user();
 	ob_start();
 	echo pf_notice(); // phpcs:ignore -- escaped inside.
@@ -41,7 +45,7 @@ add_shortcode( 'pf_contact', function () {
 		<input type="hidden" name="action" value="pf_contact">
 		<?php wp_nonce_field( 'pf_contact', 'pf_nonce' ); ?>
 		<p><label for="pf_name">Your name</label><input id="pf_name" name="pf_name" maxlength="100" autocomplete="name" required value="<?php echo esc_attr( $user->display_name ); ?>"></p>
-		<p><label for="pf_email">Your email</label><input id="pf_email" name="pf_email" type="email" maxlength="200" autocomplete="email" required value="<?php echo esc_attr( $user->user_email ); ?>"></p>
+		<p><label for="pf_email">Your email<?php echo is_user_logged_in() ? '' : ' <small>we send a code to it, to check that it is yours</small>'; ?></label><input id="pf_email" name="pf_email" type="email" maxlength="200" autocomplete="email" required value="<?php echo esc_attr( $user->user_email ); ?>"></p>
 		<p><label for="pf_topic">What is it about?</label><select id="pf_topic" name="pf_topic">
 		<?php
 		foreach ( pf_topics() as $key => $label ) {
@@ -59,7 +63,7 @@ add_shortcode( 'pf_contact', function () {
 } );
 
 function pf_handle_contact(): void {
-	if ( ! wp_verify_nonce( sanitize_key( $_POST['pf_nonce'] ?? '' ), 'pf_contact' ) ) {
+	if ( ! pf_form_ok( 'pf_contact' ) ) {
 		pf_back( 'expired' );
 	}
 	if ( ! empty( $_POST['pf_more'] ) ) {
@@ -73,6 +77,7 @@ function pf_handle_contact(): void {
 	if ( '' === $name || ! is_email( $email ) || '' === $text ) {
 		pf_back( 'missing' );
 	}
+	pf_prove_email( $email, 'contact' );
 	if ( pf_too_many( 'contact', 5 ) ) {
 		pf_back( 'slow' );
 	}

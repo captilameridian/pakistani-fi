@@ -66,15 +66,16 @@ function pf_consent_box( WP_Post $post ): void {
 	if ( $u ) {
 		printf( '<p>If anything is unclear, <a href="mailto:%s">email the sender</a> and ask to see the consent.</p>', esc_attr( $u->user_email ) );
 	}
-	if ( ! $u && pf_meta( 'email', $post->ID ) ) {
-		printf( '<p>Sent without an account. <a href="mailto:%1$s">Write to %1$s</a> to check it.</p>', esc_attr( pf_meta( 'email', $post->ID ) ) );
+	$proven = pf_meta( 'email_ok', $post->ID );
+	if ( pf_meta( 'email', $post->ID ) ) {
+		printf( '<p>%2$s<a href="mailto:%1$s">Write to %1$s</a> if anything is unclear.%3$s</p>', esc_attr( pf_meta( 'email', $post->ID ) ), $u ? '' : 'Sent without an account. ', $proven ? ' The sender proved with a code that this address is theirs.' : ' <strong>This address was not checked with a code.</strong>' );
 	}
-	if ( 'pf_visit' === $post->post_type ) {
+	if ( 'pf_visit' === $post->post_type && ! $proven ) {
 		echo '<p><strong>Anyone can type any name or email address here.</strong> Before you publish, write to the embassy at consular@pakistanembassy.se or call +46 8 50 353 070, and ask if the visit is true.</p>';
 	}
 	$labels  = array(
 		'pf_funeral' => 'I have checked with the family, the sender or the mosque that this is true and that the family wants it published.',
-		'pf_visit'   => 'I have checked with the embassy or the consulate that this visit is true.',
+		'pf_visit'   => $proven ? 'I have read this visit, and it was sent from an official address of the embassy or the consulate.' : 'I have checked with the embassy or the consulate that this visit is true.',
 	);
 	$checked = pf_meta( 'checked', $post->ID );
 	printf(

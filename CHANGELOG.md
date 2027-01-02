@@ -2,6 +2,14 @@
 
 Each release shows the newest section in WordPress, under "View details". Write it for the person who runs the site.
 
+## 2027-01-02, email codes
+
+- Forms that ask for an email address now send a 6-digit code to it. Nothing is sent in until the sender types the code. This covers funeral announcements, consular visits, the contact form, and reports when the sender gives an email. Members who use the email of their own account are not asked.
+- Consular visits can be announced only from an official address of the embassy in Stockholm or the honorary consulate in Helsinki. You can change the list under Consular visits, Who can announce.
+- The privacy notice has a new line about the codes.
+- This update includes the consular visits, if you have not installed them yet.
+- Update both the plugin and the theme.
+
 ## 2027-01-02, consular visits to Finland
 
 - The embassy page now starts with the upcoming visits of consular staff to Finland: date, time, venue, contact person and what to bring. A visit disappears from the page when it is over.
