@@ -2,6 +2,13 @@
 
 Each release shows the newest section in WordPress, under "View details". Write it for the person who runs the site.
 
+## 2027-01-02, funeral times, addresses and calendar
+
+- The funeral form asks for the date, time and full address of the funeral prayer and of the burial. All of them show on the announcement, with a map link for each address.
+- Visitors can add the funeral prayer and the burial to their calendar.
+- This update includes the single Funerals link in the menu and the new place on the homepage.
+- Update both the plugin and the theme.
+
 ## 2027-01-02, one funeral link
 
 - The menu shows one Funerals link instead of two. The second copies of the two funeral pages move to the bin.

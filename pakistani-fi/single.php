@@ -10,7 +10,8 @@ while ( have_posts() ) :
 	} elseif ( 'pf_highlight' === $type ) {
 		$facts = array( 'Date' => esc_html( mysql2date( 'l j F Y', pf_meta( 'day' ) ) ), 'Where' => esc_html( pf_meta( 'venue' ) ), 'City' => esc_html( pf_term( 'pf_city' ) ), 'Organiser' => esc_html( pf_meta( 'organiser' ) ), 'Visitors' => esc_html( pf_meta( 'visitors' ) ) );
 	} elseif ( 'pf_funeral' === $type ) {
-		$facts = array( 'Passed away' => pf_meta( 'died' ) ? esc_html( mysql2date( 'l j F Y', pf_meta( 'died' ) ) ) : '', 'Funeral prayer (Janazah)' => esc_html( pf_prayer_when() ?: 'Time not announced yet' ), 'Where' => esc_html( pf_meta( 'venue' ) ), 'City' => esc_html( pf_term( 'pf_city' ) ), 'Burial' => esc_html( pf_meta( 'burial' ) ), 'Condolences' => esc_html( pf_meta( 'condolence' ) ), 'Contact' => esc_html( pf_meta( 'contact' ) ) );
+		$map = static fn( $address ) => $address ? sprintf( '%s<br><a href="%s" rel="nofollow noopener">Open in Google Maps</a>', esc_html( $address ), esc_url( 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( $address ) ) ) : '';
+		$facts = array( 'Passed away' => pf_meta( 'died' ) ? esc_html( mysql2date( 'l j F Y', pf_meta( 'died' ) ) ) : '', 'Funeral prayer (Janazah)' => esc_html( pf_prayer_when() ?: 'Time not announced yet' ), 'Where' => esc_html( pf_meta( 'venue' ) ), 'Address' => $map( pf_meta( 'address' ) ), 'City' => esc_html( pf_term( 'pf_city' ) ), 'Burial' => esc_html( pf_prayer_when( null, 'burial_at' ) ), 'Cemetery' => esc_html( pf_meta( 'burial' ) ), 'Address of the cemetery' => $map( pf_meta( 'burial_address' ) ), 'Condolences' => esc_html( pf_meta( 'condolence' ) ), 'Contact' => esc_html( pf_meta( 'contact' ) ) );
 	} elseif ( 'pf_listing' === $type ) {
 		list( $avg, $n ) = pf_rating();
 		$mail  = pf_meta( 'email' );
