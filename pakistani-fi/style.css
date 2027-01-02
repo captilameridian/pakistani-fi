@@ -1,7 +1,7 @@
 /*
 Theme Name: Pakistani.fi
 Description: The community theme for Pakistani.fi. Works with BuddyPress, bbPress and the Pakistani.fi Portal plugin.
-Version: 1.8.5
+Version: 1.8.6
 Requires at least: 6.5
 Requires PHP: 8.1
 Update URI: https://github.com/captilameridian/pakistani-fi
@@ -151,3 +151,4 @@ blockquote{margin:10px 0 0;padding:0;font:500 18px/1.35 Baloo,sans-serif}blockqu
 .pf-cal{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}.pf-cal strong{flex-basis:100%}
 .visit{margin:0 0 28px}.visit .facts{margin-bottom:14px}
 .pf-more{border:1px solid var(--line);border-radius:14px;padding:6px 22px;margin-top:36px}.pf-more summary{font-weight:600;padding:12px 0;cursor:pointer}
+.pf-code{background:var(--pale);border-radius:14px;padding:22px;margin-bottom:32px;max-width:720px}.pf-code .pf-notice{background:#fde4ec}.pf-code #pf_code{max-width:220px;font-size:24px;letter-spacing:.2em}.pf-code .as-link{background:none;color:var(--green);padding:10px 16px 10px 0;text-decoration:underline;font-weight:500}.pf-code .as-link:hover{color:var(--pink)}

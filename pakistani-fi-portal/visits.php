@@ -65,13 +65,14 @@ add_filter( 'the_content', function ( string $content ) {
 		return $content;
 	}
 	$visits = array_map( 'pf_visit_html', pf_current_visits() );
-	$top    = pf_notice() . '<h2 id="visits">Upcoming consular visits to Finland</h2>'
+	$code   = pf_code_form();
+	$top    = ( $code ?: pf_notice() ) . '<h2 id="visits">Upcoming consular visits to Finland</h2>'
 		. ( $visits ? implode( '', $visits ) : '<p>No visits are announced at the moment. When one is, its date, time and venue will be here.</p>' )
 		. sprintf( '<p class="small">Do you work at the embassy or the consulate? <a href="%s">Announce a visit</a></p>', esc_url( add_query_arg( 'announce', 1, get_permalink() ) . '#announce-visit' ) );
 	// Open when asked for, and after a send that went wrong.
-	$open = isset( $_GET['pf'] ) ? 'sent' !== $_GET['pf'] : isset( $_GET['announce'] );
-	$form = sprintf( '<details class="pf-more" id="announce-visit"%s><summary>For embassy and consulate staff: announce a visit</summary><p>Tell Pakistanis in Finland when and where you are coming. You do not need an account. A moderator checks each visit with you before it appears on this page.</p>%s</details>', $open ? ' open' : '', do_shortcode( '[pf_form type="visit"]' ) );
-	return $top . $content . $form;
+	$open = isset( $_GET['pf'] ) ? ! in_array( $_GET['pf'], array( 'sent', 'stopped' ), true ) : isset( $_GET['announce'] );
+	$form = sprintf( '<details class="pf-more" id="announce-visit"%s><summary>For embassy and consulate staff: announce a visit</summary><p>Tell Pakistanis in Finland when and where you are coming. You do not need an account. Use your work email at the embassy or the consulate, because we send a code to it. A moderator reads each visit before it appears on this page.</p>%s</details>', $open ? ' open' : '', do_shortcode( '[pf_form type="visit"]' ) );
+	return $top . $content . ( $code ? '' : $form );
 }, 25 );
 
 const PF_VISIT_NOTICE = '<li><strong>Consular visits:</strong> the visit\'s details and its contact person, shown to everyone until the visit is over. The sender\'s name, position and email are seen only by moderators, to check that the visit is true. We delete all of it [pf_months] months after the visit. Basis: our legitimate interest in telling people about consular services and checking announcements.</li>' . "\n";

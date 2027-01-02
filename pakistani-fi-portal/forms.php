@@ -52,11 +52,17 @@ function pf_notice(): string {
 		'video'   => 'Videos must be YouTube links, at most five. Nothing was sent.',
 		'toobig'  => 'The pictures were too large to send together. Please choose fewer.',
 		'slow'    => 'You have sent several in the last hour. Please try again later.',
+		'wrong'    => 'That code is not right. Please check it and try again.',
+		'codeover' => 'That code can no longer be used, and nothing was sent. Please fill in the form again to get a new one.',
+		'codeslow' => 'Too many codes have been asked for. Please wait an hour before asking for another.',
+		'nomail'   => 'The code could not be emailed. Please check the address and try again, or write to ' . pf_privacy_options()['email'] . '.',
+		'office'   => 'Please use your work email at the embassy or the consulate. Visits can only be announced from an official address. Nothing was sent.',
+		'stopped'  => 'Cancelled. Nothing was sent.',
 		'expired' => 'The form had expired. Please try again.',
 	);
 	$key = isset( $_GET['pf'] ) ? sanitize_key( $_GET['pf'] ) : '';
 	return isset( $messages[ $key ] )
-		? sprintf( '<p class="pf-notice%s" role="status">%s</p>', in_array( $key, array( 'sent', 'partial', 'report', 'contact' ), true ) ? '' : ' is-error', esc_html( $messages[ $key ] ) )
+		? sprintf( '<p class="pf-notice%s" role="status">%s</p>', in_array( $key, array( 'sent', 'partial', 'report', 'contact', 'stopped' ), true ) ? '' : ' is-error', esc_html( $messages[ $key ] ) )
 		: '';
 }
 
@@ -70,6 +76,10 @@ add_shortcode( 'pf_form', function ( $atts ) {
 	$open    = pf_open_form( $type );
 	if ( ! is_user_logged_in() && ! $open ) {
 		return sprintf( '<p class="pf-notice">Members can send this in. <a href="%s">Log in</a>%s.</p>', esc_url( wp_login_url( get_permalink() ) ), get_option( 'users_can_register' ) ? sprintf( ' or <a href="%s">join for free</a>', esc_url( wp_registration_url() ) ) : '' );
+	}
+	$code = 'visit' === $type ? '' : pf_code_form();
+	if ( $code ) {
+		return $code;
 	}
 	list( $post_type, $title, $text, $button ) = $types[ $type ];
 	ob_start();
@@ -119,8 +129,8 @@ add_shortcode( 'pf_form', function ( $atts ) {
 		<?php if ( 'profile' !== $type ) : ?>
 			<p><label for="pf_sender">Your full name <small><?php echo 'visit' === $type ? 'seen only by moderators' : 'shown on the post'; ?></small></label><input id="pf_sender" name="pf_sender" maxlength="100" autocomplete="name" required></p>
 		<?php endif; ?>
-		<?php if ( $open && ! is_user_logged_in() ) : ?>
-			<p><label for="pf_email">Your <?php echo $funeral ? '' : 'work '; ?>email <small>not shown, so that we can check the announcement with you</small></label><input id="pf_email" name="pf_email" type="email" maxlength="200" autocomplete="email" required></p>
+		<?php if ( 'visit' === $type || ( $open && ! is_user_logged_in() ) ) : ?>
+			<p><label for="pf_email">Your <?php echo $funeral ? 'email <small>not shown. We send a code to it, to check that it is yours</small>' : 'work email <small>an official embassy or consulate address, not shown. We send a code to it</small>'; ?></label><input id="pf_email" name="pf_email" type="email" maxlength="200" autocomplete="email" required></p>
 		<?php endif; ?>
 		<?php if ( 'profile' === $type ) : ?>
 			<p><label class="pf-check"><input type="checkbox" name="pf_consent" value="1" required> This is my own profile, and I agree to it being public. I can ask for it to be changed or removed at any time.</label></p>
@@ -133,15 +143,15 @@ add_shortcode( 'pf_form', function ( $atts ) {
 	return ob_get_clean();
 } );
 
-function pf_back( string $result ): void {
+function pf_back( string $result, string $token = '' ): void {
 	$url = wp_get_referer() ?: home_url( '/' );
-	wp_safe_redirect( add_query_arg( 'pf', $result, remove_query_arg( 'pf', $url ) ) );
+	wp_safe_redirect( add_query_arg( array_filter( array( 'pf' => $result, 'pf_t' => $token ) ), remove_query_arg( array( 'pf', 'pf_t' ), $url ) ) );
 	exit;
 }
 
-/** Allows a few sends an hour from one member or address. */
-function pf_too_many( string $what, int $limit ): bool {
-	$who   = get_current_user_id() ?: wp_hash( $_SERVER['REMOTE_ADDR'] ?? '' );
+/** Allows a few sends an hour from one member or address, or to one person. */
+function pf_too_many( string $what, int $limit, string $to = '' ): bool {
+	$who   = $to ? wp_hash( $to ) : ( get_current_user_id() ?: wp_hash( $_SERVER['REMOTE_ADDR'] ?? '' ) );
 	$key   = 'pf_rate_' . $what . '_' . $who;
 	$count = (int) get_transient( $key );
 	if ( $count >= $limit ) {
@@ -154,7 +164,7 @@ function pf_too_many( string $what, int $limit ): bool {
 function pf_handle_submit(): void {
 	$type  = isset( $_POST['pf_type'] ) ? sanitize_key( $_POST['pf_type'] ) : '';
 	$types = pf_form_types();
-	if ( ! isset( $types[ $type ] ) || ! wp_verify_nonce( sanitize_key( $_POST['pf_nonce'] ?? '' ), 'pf_submit_' . $type ) ) {
+	if ( ! isset( $types[ $type ] ) || ! pf_form_ok( 'pf_submit_' . $type ) ) {
 		pf_back( 'expired' );
 	}
 	$funeral = 'funeral' === $type;
@@ -175,9 +185,13 @@ function pf_handle_submit(): void {
 			pf_back( 'missing' );
 		}
 	}
-	$email = $open && ! is_user_logged_in() ? sanitize_email( wp_unslash( (string) ( $_POST['pf_email'] ?? '' ) ) ) : '';
-	if ( $open && ! is_user_logged_in() && ! is_email( $email ) ) {
+	$asked = 'visit' === $type || ( $open && ! is_user_logged_in() );
+	$email = $asked ? sanitize_email( wp_unslash( (string) ( $_POST['pf_email'] ?? '' ) ) ) : '';
+	if ( $asked && ! is_email( $email ) ) {
 		pf_back( 'missing' );
+	}
+	if ( 'visit' === $type && ! pf_is_official( $email ) ) {
+		pf_back( 'office' );
 	}
 	if ( '' === $title || ( '' === $text && ! $funeral ) || ( 'profile' === $type && empty( $_POST['pf_consent'] ) ) ) {
 		pf_back( 'missing' );
@@ -204,6 +218,10 @@ function pf_handle_submit(): void {
 	if ( ! $videos_ok ) {
 		pf_back( 'video' );
 	}
+	if ( $asked ) {
+		// Always for visits, even from a member's own address.
+		pf_prove_email( $email, 'submit', 'visit' === $type );
+	}
 	if ( pf_too_many( 'submit', 5 ) ) {
 		pf_back( 'slow' );
 	}
@@ -225,6 +243,7 @@ function pf_handle_submit(): void {
 	update_post_meta( $id, '_pf_declared_text', pf_declaration_for( $type ) );
 	if ( $email ) {
 		update_post_meta( $id, '_pf_email', wp_slash( $email ) );
+		update_post_meta( $id, '_pf_email_ok', current_time( 'Y-m-d H:i' ) );
 	}
 	if ( 'profile' === $type ) {
 		update_post_meta( $id, '_pf_consent', current_time( 'Y-m-d H:i' ) );
@@ -280,6 +299,10 @@ function pf_report_link(): string {
 }
 
 add_shortcode( 'pf_report', function () {
+	$code = pf_code_form();
+	if ( $code ) {
+		return $code;
+	}
 	$about = absint( $_GET['about'] ?? 0 );
 	$url   = $about && is_post_publicly_viewable( $about ) ? get_permalink( $about ) : '';
 	ob_start();
@@ -291,7 +314,7 @@ add_shortcode( 'pf_report', function () {
 		<p><label for="pf_url">Link to the page</label><input id="pf_url" name="pf_url" type="url" required value="<?php echo esc_url( $url ); ?>"></p>
 		<p><label for="pf_kind">What is it about?</label><select id="pf_kind" name="pf_kind"><option value="wrong">Illegal, harmful or wrong content</option><option value="remove"<?php selected( 'remove' === ( $_GET['why'] ?? '' ) ); ?>>I or my child am in it and want to be removed</option></select></p>
 		<p><label for="pf_why">Tell us more <small>for a picture, say which person</small></label><textarea id="pf_why" name="pf_why" rows="5" maxlength="3000" required></textarea></p>
-		<p><label for="pf_from">Your email <small>optional, so we can tell you what we decided</small></label><input id="pf_from" name="pf_from" type="email"></p>
+		<p><label for="pf_from">Your email <small>optional, so we can tell you what we decided. We send a code to it, to check that it is yours</small></label><input id="pf_from" name="pf_from" type="email"></p>
 		<p class="pf-hp" aria-hidden="true"><label>Leave empty <input name="pf_more" tabindex="-1" autocomplete="off"></label></p>
 		<p><button>Send report</button></p>
 	</form>
@@ -300,7 +323,7 @@ add_shortcode( 'pf_report', function () {
 } );
 
 function pf_handle_report(): void {
-	if ( ! wp_verify_nonce( sanitize_key( $_POST['pf_nonce'] ?? '' ), 'pf_report' ) ) {
+	if ( ! pf_form_ok( 'pf_report' ) ) {
 		pf_back( 'expired' );
 	}
 	if ( ! empty( $_POST['pf_more'] ) ) {
@@ -311,6 +334,9 @@ function pf_handle_report(): void {
 	$from = sanitize_email( wp_unslash( (string) ( $_POST['pf_from'] ?? '' ) ) );
 	if ( ! $url || ! $why ) {
 		pf_back( 'missing' );
+	}
+	if ( is_email( $from ) ) {
+		pf_prove_email( $from, 'report' );
 	}
 	if ( pf_too_many( 'report', 10 ) ) {
 		pf_back( 'slow' );
