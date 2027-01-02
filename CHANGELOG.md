@@ -2,6 +2,12 @@
 
 Each release shows the newest section in WordPress, under "View details". Write it for the person who runs the site.
 
+## 2027-01-02, embassy visits on the homepage
+
+- The homepage now lists the next three visits of embassy officials to Finland, below the funeral announcements. Each one opens its details on the embassy page. When none are announced, one line says so.
+- This update includes the weekly newsletter and the earlier embassy changes, if you have not installed them yet.
+- Update both the plugin and the theme.
+
 ## 2027-01-02, weekly newsletter
 
 - New newsletter page, linked from the homepage and at the bottom of every page. People tick the topics they want: upcoming events, funeral congregations, news of the past week, and other community updates. They confirm their email with a code.
