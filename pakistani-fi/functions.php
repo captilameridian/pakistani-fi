@@ -40,6 +40,12 @@ function pf_url( string $slug ): string {
 	return home_url( '/' . $slug . '/' );
 }
 
+/** Whether a page is published, so that nothing links to one that was removed. */
+function pf_has_page( string $slug ): bool {
+	$page = get_page_by_path( $slug );
+	return $page && 'publish' === $page->post_status;
+}
+
 function pf_example_tag(): void {
 	if ( get_post_meta( get_the_ID(), '_pf_sample', true ) ) {
 		echo ' <span class="example">Example</span>';

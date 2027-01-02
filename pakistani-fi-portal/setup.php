@@ -232,6 +232,7 @@ function pf_build(): void {
 	}
 
 	pf_add_news_page();
+	pf_add_embassy_page();
 	pf_draft_guides();
 	update_option( 'pf_built', 1 );
 	delete_option( 'rewrite_rules' );

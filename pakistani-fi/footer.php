@@ -18,6 +18,7 @@
 		</ul>
 		<ul>
 			<li><a href="<?php echo esc_url( pf_url( 'contact' ) ); ?>">Contact us</a></li>
+			<?php if ( pf_has_page( 'embassy' ) ) : ?><li><a href="<?php echo esc_url( pf_url( 'embassy' ) ); ?>">Embassy contacts</a></li><?php endif; ?>
 			<li><a href="<?php echo esc_url( pf_url( 'house-rules' ) ); ?>">House rules</a></li>
 			<li><a href="<?php echo esc_url( pf_url( 'report' ) ); ?>">Report something</a></li>
 			<?php if ( get_privacy_policy_url() ) : ?><li><a href="<?php echo esc_url( get_privacy_policy_url() ); ?>">Privacy notice</a></li><?php endif; ?>

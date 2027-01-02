@@ -40,6 +40,9 @@ if ( $plain ) {
 	} else {
 		echo '<p class="empty">Nothing here yet.</p>';
 	}
+	if ( 'pf_listing' === $type && pf_has_page( 'embassy' ) ) {
+		printf( '<p>Need a passport or a document attested? <a href="%s">Embassy and consulate contacts</a></p>', esc_url( pf_url( 'embassy' ) ) );
+	}
 	if ( 'pf_event' === $type ) {
 		printf( '<p>Been to something good? <a href="%s">See event highlights</a> or <a href="%s">share your own</a>.</p>', esc_url( pf_url( 'highlights' ) ), esc_url( pf_url( 'share-highlights' ) ) );
 	}
