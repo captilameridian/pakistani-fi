@@ -122,7 +122,7 @@ function pf_store_picture( array $file, int $post ): int {
 
 /* Deleting a submission for good also deletes the pictures sent with it, to save space. */
 add_action( 'before_delete_post', function ( int $id ) {
-	if ( in_array( get_post_type( $id ), array( 'pf_event', 'pf_highlight', 'pf_listing', 'pf_profile', 'post' ), true ) ) {
+	if ( in_array( get_post_type( $id ), pf_sent_types(), true ) ) {
 		foreach ( get_posts( array( 'post_type' => 'attachment', 'post_status' => 'any', 'post_parent' => $id, 'meta_key' => '_pf_sent', 'numberposts' => -1, 'fields' => 'ids' ) ) as $pic ) {
 			wp_delete_attachment( $pic, true );
 		}
@@ -205,7 +205,7 @@ add_action( 'save_post', function ( int $id, WP_Post $post ) {
 /* ---- Submissions page: what is waiting, and the picture limit ---- */
 
 function pf_waiting(): array {
-	return get_posts( array( 'post_type' => array( 'pf_event', 'pf_highlight', 'pf_listing', 'pf_profile', 'post' ), 'post_status' => 'pending', 'numberposts' => 100, 'orderby' => 'date', 'order' => 'ASC' ) );
+	return get_posts( array( 'post_type' => pf_sent_types(), 'post_status' => 'pending', 'numberposts' => 100, 'orderby' => 'date', 'order' => 'ASC' ) );
 }
 add_action( 'admin_menu', function () {
 	$n = current_user_can( 'edit_others_posts' ) ? count( pf_waiting() ) : 0;
@@ -225,7 +225,7 @@ function pf_queue_page(): void {
 			printf(
 				'<tr><td><a href="%s"><strong>%s</strong></a></td><td>%s</td><td>%d</td><td>%d</td><td>%s</td><td>%s</td></tr>',
 				esc_url( (string) get_edit_post_link( $p->ID ) ), esc_html( $p->post_title ?: '(no title)' ), esc_html( get_post_type_object( $p->post_type )->labels->singular_name ),
-				count( pf_pictures( $p->ID ) ) ?: (int) has_post_thumbnail( $p ), count( pf_videos( $p->ID ) ), esc_html( $u ? $u->display_name : '' ), esc_html( get_the_date( 'j F Y, H:i', $p ) )
+				count( pf_pictures( $p->ID ) ) ?: (int) has_post_thumbnail( $p ), count( pf_videos( $p->ID ) ), esc_html( $u ? $u->display_name : pf_sender( $p->ID ) ), esc_html( get_the_date( 'j F Y, H:i', $p ) )
 			);
 		}
 		echo '</tbody></table>';

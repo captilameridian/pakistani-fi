@@ -2,6 +2,14 @@
 
 Each release shows the newest section in WordPress, under "View details". Write it for the person who runs the site.
 
+## 2027-01-02, funeral announcements
+
+- New Funerals page in the menu, for all Muslims in Finland. Anyone can send in an announcement, without an account. It appears only after you approve it under Submissions, and you get an email for each one.
+- The homepage shows funeral announcements while they are current, and nothing when there are none.
+- New Funeral guide page, marked as coming soon.
+- The privacy notice has a new line about funeral announcements.
+- Update both the plugin and the theme.
+
 ## 2027-01-01, guides without the consent note
 
 - Guides and other articles by the site itself no longer end with the "Submitted by" note about consent. Stories, highlights and other posts that members send in keep it.

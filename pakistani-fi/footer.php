@@ -12,6 +12,7 @@
 		<ul>
 			<li><a href="<?php echo esc_url( pf_url( 'share-event' ) ); ?>">Share an event</a></li>
 			<li><a href="<?php echo esc_url( pf_url( 'share-highlights' ) ); ?>">Share event highlights</a></li>
+			<?php if ( post_type_exists( 'pf_funeral' ) ) : ?><li><a href="<?php echo esc_url( pf_url( 'announce-funeral' ) ); ?>">Announce a funeral</a></li><?php endif; ?>
 			<li><a href="<?php echo esc_url( pf_url( 'list-business' ) ); ?>">List your business</a></li>
 			<li><a href="<?php echo esc_url( pf_url( 'share-profile' ) ); ?>">Share your profile</a></li>
 			<li><a href="<?php echo esc_url( pf_url( 'share-story' ) ); ?>">Share your story</a></li>

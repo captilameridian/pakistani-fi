@@ -66,6 +66,11 @@ function pf_event_when( bool $short = false ): string {
 	return $text . ' to ' . pf_when( $open ? 'l j F' : 'l j F, H:i', 'end' );
 }
 
+/** What Muslims say on hearing of a death: "We belong to Allah, and to Him we return." */
+function pf_verse(): void {
+	echo '<p class="verse" lang="ar" dir="rtl">إِنَّا لِلّٰهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ</p>';
+}
+
 function pf_join_url(): string {
 	return get_option( 'users_can_register' ) ? wp_registration_url() : wp_login_url();
 }
