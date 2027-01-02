@@ -71,7 +71,9 @@ add_filter( 'the_content', function ( string $content ) {
 		. sprintf( '<p class="small">Do you work at the embassy or the consulate? <a href="%s">Announce a visit</a></p>', esc_url( add_query_arg( 'announce', 1, get_permalink() ) . '#announce-visit' ) );
 	// Open when asked for, and after a send that went wrong.
 	$open = isset( $_GET['pf'] ) ? ! in_array( $_GET['pf'], array( 'sent', 'stopped' ), true ) : isset( $_GET['announce'] );
-	$form = sprintf( '<details class="pf-more" id="announce-visit"%s><summary>For embassy and consulate staff: announce a visit</summary><p>Tell Pakistanis in Finland when and where you are coming. You do not need an account. Use your work email at the embassy or the consulate, because we send a code to it. A moderator reads each visit before it appears on this page.</p>%s</details>', $open ? ' open' : '', do_shortcode( '[pf_form type="visit"]' ) );
+	$ends = pf_official_words();
+	$only = $ends ? sprintf( '<p class="pf-notice"><strong>Only official email addresses are accepted.</strong> Your email must end in %s. We send a 6-digit code to it before the visit is sent in.</p>', esc_html( $ends ) ) : '<p class="pf-notice"><strong>Only official email addresses are accepted.</strong> We send a 6-digit code to yours before the visit is sent in.</p>';
+	$form = sprintf( '<details class="pf-more" id="announce-visit"%s><summary>For embassy and consulate staff: announce a visit</summary><p>Tell Pakistanis in Finland when and where you are coming. You do not need an account. A moderator reads each visit before it appears on this page.</p>%s%s</details>', $open ? ' open' : '', $only, do_shortcode( '[pf_form type="visit"]' ) );
 	return $top . $content . ( $code ? '' : $form );
 }, 25 );
 
