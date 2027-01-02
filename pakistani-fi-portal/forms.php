@@ -56,7 +56,7 @@ function pf_notice(): string {
 		'codeover' => 'That code can no longer be used, and nothing was sent. Please fill in the form again to get a new one.',
 		'codeslow' => 'Too many codes have been asked for. Please wait an hour before asking for another.',
 		'nomail'   => 'The code could not be emailed. Please check the address and try again, or write to ' . pf_privacy_options()['email'] . '.',
-		'office'   => 'Please use your work email at the embassy or the consulate. Visits can only be announced from an official address. Nothing was sent.',
+		'office'   => 'Visits can only be announced from an official address' . ( pf_official_words() ? ' that ends in ' . pf_official_words() : '' ) . '. Nothing was sent.',
 		'stopped'  => 'Cancelled. Nothing was sent.',
 		'expired' => 'The form had expired. Please try again.',
 	);
@@ -130,7 +130,7 @@ add_shortcode( 'pf_form', function ( $atts ) {
 			<p><label for="pf_sender">Your full name <small><?php echo 'visit' === $type ? 'seen only by moderators' : 'shown on the post'; ?></small></label><input id="pf_sender" name="pf_sender" maxlength="100" autocomplete="name" required></p>
 		<?php endif; ?>
 		<?php if ( 'visit' === $type || ( $open && ! is_user_logged_in() ) ) : ?>
-			<p><label for="pf_email">Your <?php echo $funeral ? 'email <small>not shown. We send a code to it, to check that it is yours</small>' : 'work email <small>an official embassy or consulate address, not shown. We send a code to it</small>'; ?></label><input id="pf_email" name="pf_email" type="email" maxlength="200" autocomplete="email" required></p>
+			<p><label for="pf_email">Your <?php echo $funeral ? 'email <small>not shown. We send a code to it, to check that it is yours</small>' : 'work email <small>' . esc_html( pf_official_words() ? 'must end in ' . pf_official_words() : 'an official address' ) . '. Not shown on the page</small>'; ?></label><input id="pf_email" name="pf_email" type="email" maxlength="200" autocomplete="email" required<?php echo 'visit' === $type && pf_official_pattern() ? sprintf( ' pattern="%s" title="%s"', esc_attr( pf_official_pattern() ), esc_attr( 'Use an address that ends in ' . pf_official_words() ) ) : ''; ?>></p>
 		<?php endif; ?>
 		<?php if ( 'profile' === $type ) : ?>
 			<p><label class="pf-check"><input type="checkbox" name="pf_consent" value="1" required> This is my own profile, and I agree to it being public. I can ask for it to be changed or removed at any time.</label></p>

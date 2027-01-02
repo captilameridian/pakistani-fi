@@ -165,6 +165,23 @@ function pf_is_official( string $email ): bool {
 	return $at && ( in_array( $email, pf_official(), true ) || in_array( substr( $email, $at + 1 ), pf_official(), true ) );
 }
 
+/** The accepted endings in words, for the form. Single addresses belong to one person, so they are not shown. */
+function pf_official_words(): string {
+	$ends = array_map( static fn( $d ) => '@' . $d, array_filter( pf_official(), static fn( $d ) => ! str_contains( $d, '@' ) ) );
+	$last = array_pop( $ends );
+	return $last ? ( $ends ? implode( ', ', $ends ) . ' or ' . $last : $last ) : '';
+}
+
+/** Lets the browser refuse other addresses before anything is sent, so that nobody has to type the form again. */
+function pf_official_pattern(): string {
+	$list = pf_official();
+	if ( ! $list || array_filter( $list, static fn( $d ) => str_contains( $d, '@' ) ) ) {
+		return '';
+	}
+	$any = static fn( string $d ) => preg_replace_callback( '/[a-z]|\./', static fn( $m ) => '.' === $m[0] ? '\.' : '[' . $m[0] . strtoupper( $m[0] ) . ']', $d );
+	return '[^@]+@(' . implode( '|', array_map( $any, $list ) ) . ')';
+}
+
 add_action( 'admin_menu', function () {
 	add_submenu_page( 'edit.php?post_type=pf_visit', 'Who can announce visits', 'Who can announce', 'manage_options', 'pf-official', 'pf_official_page' );
 } );

@@ -2,6 +2,12 @@
 
 Each release shows the newest section in WordPress, under "View details". Write it for the person who runs the site.
 
+## 2027-01-02, accepted addresses on the visit form
+
+- The form for consular visits now says at the top, and next to the email field, which official email addresses it accepts. It follows the list under Consular visits, Who can announce.
+- This update includes the email codes and the consular visits, if you have not installed them yet.
+- Update both the plugin and the theme.
+
 ## 2027-01-02, email codes
 
 - Forms that ask for an email address now send a 6-digit code to it. Nothing is sent in until the sender types the code. This covers funeral announcements, consular visits, the contact form, and reports when the sender gives an email. Members who use the email of their own account are not asked.
