@@ -101,6 +101,13 @@ add_filter( 'the_content', function ( string $content ) {
 		return $content;
 	}
 	$html = '';
+	if ( pf_meta( 'instructions' ) ) {
+		$html .= '<h2>Instructions from the organiser</h2><p>' . nl2br( esc_html( pf_meta( 'instructions' ) ) ) . '</p>';
+	}
+	$last = max( pf_meta( 'prayer' ), pf_meta( 'burial_at' ) );
+	if ( pf_meta( 'rsvp' ) && ( ! $last || substr( $last, 0, 10 ) >= current_time( 'Y-m-d' ) ) ) {
+		$html .= sprintf( '<p class="pf-cal"><strong>Are you coming? The organiser would like to know.</strong> <a class="btn" rel="nofollow ugc noopener" href="%s">RSVP</a> <span class="small">Opens %s</span></p>', esc_url( pf_meta( 'rsvp' ) ), esc_html( (string) wp_parse_url( pf_meta( 'rsvp' ), PHP_URL_HOST ) ) );
+	}
 	foreach ( array( 'prayer' => array( 'prayer', 'the funeral prayer' ), 'burial' => array( 'burial_at', 'the burial' ) ) as $part => list( $key, $name ) ) {
 		$e = pf_funeral_entry( $part, get_the_ID() );
 		if ( ! $e || substr( pf_meta( $key ), 0, 10 ) < current_time( 'Y-m-d' ) ) {

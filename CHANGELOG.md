@@ -2,6 +2,13 @@
 
 Each release shows the newest section in WordPress, under "View details". Write it for the person who runs the site.
 
+## 2027-01-02, RSVP and family names on funeral announcements
+
+- The funeral form has new optional fields: an RSVP link, the organiser's name and phone number, the names of the grieving family, and instructions from the organiser. They show on the announcement.
+- The earlier field "Contact for questions" is now the organiser's name.
+- This update includes the funeral times, addresses and calendar buttons, if you have not installed them yet.
+- Update both the plugin and the theme.
+
 ## 2027-01-02, funeral times, addresses and calendar
 
 - The funeral form asks for the date, time and full address of the funeral prayer and of the burial. All of them show on the announcement, with a map link for each address.

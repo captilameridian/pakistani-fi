@@ -28,7 +28,11 @@ function pf_fields( string $type ): array {
 			'burial'     => array( 'Cemetery', 'text', false ),
 			'burial_address' => array( 'Full address of the cemetery: street, postcode and city', 'text', false ),
 			'condolence' => array( 'Condolences: time and full address', 'text', false ),
-			'contact'    => array( 'Contact for questions, shown to everyone', 'text', false ),
+			'rsvp'       => array( 'RSVP link, if the organiser wants to know how many are coming', 'url', false ),
+			'contact'    => array( 'Organiser name, shown to everyone', 'text', false ),
+			'phone'      => array( 'Organiser phone number, shown to everyone', 'tel', false ),
+			'family'     => array( 'Names of the grieving family, one on each line', 'textarea', false ),
+			'instructions' => array( 'Instructions from the organiser, such as parking or what to bring', 'textarea', false ),
 			'relation'   => array( 'Link to the family, such as son or mosque, seen only by moderators', 'text', true ),
 		),
 		'pf_listing' => array(
@@ -144,6 +148,8 @@ function pf_clean( string $value, string $input ): string {
 	switch ( $input ) {
 		case 'url':
 			return esc_url_raw( $value, array( 'http', 'https' ) );
+		case 'textarea':
+			return mb_substr( sanitize_textarea_field( $value ), 0, 2000 );
 		case 'email':
 			return sanitize_email( $value );
 		case 'date':
@@ -262,6 +268,10 @@ function pf_details_box( WP_Post $post ): void {
 		$value = pf_meta( $key, $post->ID );
 		if ( 'datetime-local' === $f[1] ) {
 			$value = str_replace( ' ', 'T', $value );
+		}
+		if ( 'textarea' === $f[1] ) {
+			printf( '<tr><th><label for="pf_%1$s">%2$s</label></th><td><textarea class="large-text" rows="4" maxlength="2000" id="pf_%1$s" name="pf_%1$s">%3$s</textarea></td></tr>', esc_attr( $key ), esc_html( $f[0] ), esc_textarea( $value ) );
+			continue;
 		}
 		printf(
 			'<tr><th><label for="pf_%1$s">%2$s</label></th><td><input class="large-text" id="pf_%1$s" name="pf_%1$s" type="%3$s" value="%4$s"></td></tr>',
